@@ -1,0 +1,62 @@
+const assert = require('assert');
+const Q = require('../shared/core.js');
+const jsQR = require('../shared/jsQR.js');
+
+function roundtrip(text, ecc, scale) {
+  const m = Q.matrix(text, ecc);
+  const img = Q.toRGBA(m, scale || 4, 4);
+  const r = jsQR(img.data, img.width, img.height);
+  assert.ok(r, 'nie odczytano: ' + text.slice(0, 40));
+  assert.strictEqual(r.data, text);
+}
+
+// 1. budowanie treści
+assert.strictEqual(Q.build('url', { url: 'example.com/a' }), 'https://example.com/a');
+assert.strictEqual(Q.build('url', { url: 'http://x.pl' }), 'http://x.pl');
+assert.strictEqual(Q.build('url', { url: 'mailto:a@b.pl' }), 'mailto:a@b.pl');
+assert.strictEqual(Q.build('url', { url: 'localhost:8080/x' }), 'https://localhost:8080/x');
+assert.strictEqual(Q.build('wifi', { ssid: 'Dom;owa', pass: 'a:b,c"d\\', sec: 'WPA' }), 'WIFI:T:WPA;S:Dom\\;owa;P:a\\:b\\,c\\"d\\\\;;');
+assert.strictEqual(Q.build('wifi', { ssid: 'Otwarta', sec: 'nopass' }), 'WIFI:T:nopass;S:Otwarta;;');
+assert.strictEqual(Q.build('wifi', { ssid: 'X', pass: 'p', sec: 'WPA', hidden: true }), 'WIFI:T:WPA;S:X;P:p;H:true;;');
+assert.strictEqual(Q.build('wifi', { ssid: '' }), '');
+assert.strictEqual(Q.build('email', { to: 'a@b.pl', subject: 'Cześć świecie', body: 'x&y' }), 'mailto:a@b.pl?subject=Cze%C5%9B%C4%87%20%C5%9Bwiecie&body=x%26y');
+assert.strictEqual(Q.build('tel', { tel: '+48 600-100 (200)' }), 'tel:+48600100200');
+assert.strictEqual(Q.build('sms', { tel: '600100200', msg: 'Hej' }), 'SMSTO:600100200:Hej');
+assert.strictEqual(Q.build('geo', { lat: '52,2297', lon: '21.0122' }), 'geo:52.2297,21.0122');
+assert.strictEqual(Q.build('geo', { lat: '99', lon: '1' }), '');
+assert.ok(/^BEGIN:VCARD\r\nVERSION:3.0\r\nN:Kowalski;Jan;;;\r\nFN:Jan Kowalski\r\nORG:Paker\r\nTEL;TYPE=CELL:\+48600100200\r\nEMAIL:j@k.pl\r\nEND:VCARD$/.test(Q.build('vcard', { first: 'Jan', last: 'Kowalski', org: 'Paker', tel: '+48600100200', email: 'j@k.pl' })));
+
+// 2. rozpoznawanie treści (round-trip przez parse)
+let p = Q.parse(Q.build('wifi', { ssid: 'Dom;owa', pass: 'a:b,c"d\\', sec: 'WPA', hidden: true }));
+assert.deepStrictEqual(p.fields, { ssid: 'Dom;owa', pass: 'a:b,c"d\\', sec: 'WPA', hidden: true });
+p = Q.parse('WIFI:S:Goście;T:nopass;;'); assert.deepStrictEqual([p.kind, p.fields.ssid, p.fields.sec], ['wifi', 'Goście', 'nopass']);
+assert.strictEqual(Q.parse('https://paker.pl/x?y=1').kind, 'url');
+assert.strictEqual(Q.parse('zwykły tekst https://x.pl').kind, 'text');
+p = Q.parse('mailto:a@b.pl?subject=Cze%C5%9B%C4%87'); assert.deepStrictEqual([p.kind, p.fields.to, p.fields.subject], ['email', 'a@b.pl', 'Cześć']);
+assert.strictEqual(Q.parse('tel:+48600').kind, 'tel');
+p = Q.parse('SMSTO:600:Hej tam'); assert.deepStrictEqual([p.kind, p.fields.tel, p.fields.msg], ['sms', '600', 'Hej tam']);
+p = Q.parse('geo:52.2,21.0'); assert.deepStrictEqual([p.kind, p.fields.lat, p.fields.lon], ['geo', '52.2', '21.0']);
+p = Q.parse(Q.build('vcard', { first: 'Jan', last: 'K', org: 'P', tel: '1', email: 'e@x.pl' })); assert.deepStrictEqual([p.kind, p.fields.name, p.fields.tel, p.fields.email], ['vcard', 'Jan K', '1', 'e@x.pl']);
+
+// 3. generowanie + odczyt jsQR
+for (const e of Q.ECC) {
+  roundtrip('Hello', e);
+  roundtrip('Zażółć gęślą jaźń — 你好 😀', e);
+  roundtrip('https://jkusa87-art.github.io/QR-by-Paker/?a=1&b=2', e);
+  roundtrip(Q.build('wifi', { ssid: 'Dom;owa', pass: 'ha:sło', sec: 'WPA' }), e);
+}
+roundtrip('x'.repeat(1200), 'M', 3);
+roundtrip('1234567890'.repeat(40), 'H', 3);
+assert.throws(() => Q.matrix('x'.repeat(3000), 'L'));
+assert.throws(() => Q.matrix('x'.repeat(1400), 'H'));
+
+// 4. kontrast
+assert.ok(Q.contrast('#000000', '#ffffff') > 20);
+assert.ok(Q.contrast('#777777', '#888888') < 2);
+
+// 5. SVG
+const svg = Q.toSVG(Q.matrix('abc', 'M'), { fg: '#102030', bg: '#ffffff', px: 300, style: 'round' });
+assert.ok(svg.startsWith('<?xml') && svg.includes('fill="#102030"') && svg.includes('width="300"'));
+assert.ok(!Q.toSVG(Q.matrix('abc', 'M'), { transparent: true }).includes('<rect width="100%"'));
+
+console.log('OK');
