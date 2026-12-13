@@ -33,7 +33,7 @@ Wszystko działa lokalnie — aplikacja Android nie ma nawet uprawnienia do inte
 Po zmianie czegokolwiek w `shared/` uruchom `./sync.sh` — kopiuje pliki do `web/`, `desktop/app/` i do zasobów Androida.
 
 ## Wydanie
-Wypchnij tag `vX.Y.Z` — workflow `Release` zbuduje APK, instalator Windows (`QR-Windows.exe` oraz `QR-Setup-X.Y.Z.exe` dla Menedżera) i AppImage i dołączy je do wydania.
+Wypchnij tag `vX.Y.Z` — workflow `Release` zbuduje APK, instalator Windows (`QR-Windows.exe`) i AppImage i dołączy je do wydania.
 
 ## Menedżer Paker
 Gotowy wpis do katalogu: `wpis-do-apps.json` (kategoria „Narzędzia”). Dodaj go do `apps.json` na stronie
