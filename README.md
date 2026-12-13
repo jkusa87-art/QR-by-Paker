@@ -46,3 +46,4 @@ Ikonę `shared/icon.png` wgraj na stronę jako `img/qr.png`.
 
 „QR Code” jest znakiem towarowym DENSO WAVE INCORPORATED.
 Licencja programu: GPL v3.
+
