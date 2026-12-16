@@ -5,6 +5,8 @@
   else root.PakerI18n = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   const NAMES = { pl: 'Polski', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', it: 'Italiano', pt: 'Português', nl: 'Nederlands', cs: 'Čeština', sk: 'Slovenčina', uk: 'Українська', ru: 'Русский', tr: 'Türkçe', zh: '中文' };
+  /* Nazwa programu w każdym języku (jak w katalogu apps.json). */
+  const APP_NAMES = {"pl": "QR Skaner i Generator by Paker", "en": "QR Scanner and Generator by Paker", "de": "QR-Scanner und -Generator by Paker", "fr": "Scanner et générateur QR by Paker", "es": "Escáner y generador QR by Paker", "it": "Scanner e generatore QR by Paker", "pt": "Leitor e gerador de QR by Paker", "nl": "QR-scanner en -generator by Paker", "cs": "Skener a generátor QR by Paker", "sk": "Skener a generátor QR by Paker", "uk": "Сканер і генератор QR by Paker", "ru": "Сканер и генератор QR by Paker", "tr": "QR Tarayıcı ve Oluşturucu by Paker", "zh": "二维码扫描与生成 by Paker"};
   const CODES = ["en", "de", "fr", "es", "it", "pt", "nl", "cs", "sk", "uk", "ru", "tr", "zh"];
   const D = {
     "zeskanuje i zrobi każdy kod": ["scans and makes every code", "scannt und erstellt jeden Code", "scanne et crée tous les codes", "escanea y crea cualquier código", "scansiona e crea ogni codice", "lê e cria qualquer código", "scant en maakt elke code", "naskenuje a vytvoří každý kód", "naskenuje a vytvorí každý kód", "зчитає та створить будь-який код", "считает и создаст любой код", "her kodu tarar ve oluşturur", "扫描并生成任何二维码"],
@@ -153,5 +155,5 @@
       return s;
     };
   }
-  return { NAMES, CODES, D, pick, translator };
+  return { NAMES, CODES, D, APP_NAMES, pick, translator };
 });

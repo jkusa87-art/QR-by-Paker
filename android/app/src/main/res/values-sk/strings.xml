@@ -5,4 +5,5 @@
     <string name="saved">Uložené do Stiahnutých súborov, priečinok „QR by Paker“</string>
     <string name="share_failed">Zdieľanie zlyhalo</string>
     <string name="no_app">Žiadna aplikácia túto adresu neotvorí</string>
+  <string name="app_name">Skener a generátor QR by Paker</string>
 </resources>

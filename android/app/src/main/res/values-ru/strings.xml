@@ -5,4 +5,5 @@
     <string name="saved">Сохранено в Загрузках, папка «QR by Paker»</string>
     <string name="share_failed">Не удалось поделиться</string>
     <string name="no_app">Нет приложения, открывающего этот адрес</string>
+  <string name="app_name">Сканер и генератор QR by Paker</string>
 </resources>
