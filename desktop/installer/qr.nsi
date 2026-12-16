@@ -109,8 +109,8 @@ FunctionEnd
 
 LangString T_WELCOME ${LANG_POLISH} "QR by Paker"
 LangString T_WELCOME ${LANG_ENGLISH} "QR by Paker"
-LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy skaner i generator kodów QR z rodziny programów Paker – bez reklam, bez konta i bez śledzenia.$\r$\n$\r$\nSkanuje kody kamerą, ze zdjęcia lub z ekranu i tworzy własne kody: link, Wi-Fi, kontakt, SMS i inne.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
-LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free QR code scanner and generator from the Paker family of programs – no ads, no account and no tracking.$\r$\n$\r$\nIt scans codes with the camera, from a picture or from the screen, and creates your own codes: link, Wi-Fi, contact, SMS and more.$\r$\n$\r$\nClick Next to continue."
+LangString T_WELCOME_TEXT ${LANG_POLISH} "Darmowy skaner i generator kodów QR z rodziny programów Paker – bez konta.$\r$\n$\r$\nSkanuje kody kamerą, ze zdjęcia lub z ekranu i tworzy własne kody: link, Wi-Fi, kontakt, SMS i inne.$\r$\n$\r$\nKliknij Dalej, aby kontynuować."
+LangString T_WELCOME_TEXT ${LANG_ENGLISH} "A free QR code scanner and generator from the Paker family of programs – no account needed.$\r$\n$\r$\nIt scans codes with the camera, from a picture or from the screen, and creates your own codes: link, Wi-Fi, contact, SMS and more.$\r$\n$\r$\nClick Next to continue."
 LangString T_FINISH ${LANG_POLISH} "Gotowe"
 LangString T_FINISH ${LANG_ENGLISH} "Done"
 LangString T_FINISH_TEXT ${LANG_POLISH} "QR by Paker jest zainstalowany.$\r$\n$\r$\nProgram niczego nie wysyła z Twojego komputera. Kamera jest używana tylko podczas skanowania."
