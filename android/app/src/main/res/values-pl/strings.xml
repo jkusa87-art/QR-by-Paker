@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">QR Skaner i Generator by Paker</string>
+    <string name="no_camera">Brak zgody na kamerę – możesz skanować ze zdjęcia.</string>
+    <string name="share_title">Udostępnij kod QR</string>
+    <string name="save_failed">Nie udało się zapisać pliku</string>
+    <string name="saved">Zapisano w Pobranych, w folderze „QR by Paker”</string>
+    <string name="share_failed">Nie udało się udostępnić</string>
+    <string name="no_app">Brak aplikacji, która otworzy ten adres</string>
+</resources>

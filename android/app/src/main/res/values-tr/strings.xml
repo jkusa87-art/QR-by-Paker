@@ -1,0 +1,8 @@
+<resources>
+    <string name="no_camera">Kamera izni yok; resimden tarayabilirsiniz.</string>
+    <string name="share_title">QR kodu paylaş</string>
+    <string name="save_failed">Dosya kaydedilemedi</string>
+    <string name="saved">İndirilenler’de “QR by Paker” klasörüne kaydedildi</string>
+    <string name="share_failed">Paylaşılamadı</string>
+    <string name="no_app">Bu adresi açacak uygulama yok</string>
+</resources>

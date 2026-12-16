@@ -1,1 +1,1 @@
-{"name":"QR by Paker","short_name":"QR by Paker","description":"zeskanuje i zrobi każdy kod","start_url":".","display":"standalone","background_color":"#0f1420","theme_color":"#0f1420","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any"}]}
+{"name":"QR Skaner i Generator by Paker","short_name":"QR Skaner i Generator by Paker","description":"zeskanuje i zrobi każdy kod","start_url":".","display":"standalone","background_color":"#0f1420","theme_color":"#0f1420","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any"}]}

@@ -8,7 +8,7 @@ const OK_URL = /^(https?:|mailto:|tel:)/i;
 function createWindow() {
   win = new BrowserWindow({
     width: 1180, height: 780, minWidth: 700, minHeight: 520, backgroundColor: '#0f1420',
-    title: 'QR by Paker', icon: path.join(__dirname, 'icon.png'),
+    title: app.getLocale().startsWith('pl') ? 'QR Skaner i Generator by Paker' : 'QR Scanner and Generator by Paker', icon: path.join(__dirname, 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   win.loadFile(path.join(__dirname, 'app', 'index.html'));

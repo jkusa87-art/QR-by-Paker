@@ -1,1 +1,9 @@
-<resources><string name="app_name">QR by Paker</string></resources>
+<resources>
+    <string name="app_name">QR Scanner and Generator by Paker</string>
+    <string name="no_camera">No camera permission – you can scan from a picture.</string>
+    <string name="share_title">Share QR code</string>
+    <string name="save_failed">Could not save the file</string>
+    <string name="saved">Saved to Downloads, in the “QR by Paker” folder</string>
+    <string name="share_failed">Could not share</string>
+    <string name="no_app">No app can open this address</string>
+</resources>
