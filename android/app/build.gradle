@@ -6,10 +6,28 @@ android {
         applicationId 'io.github.jkusa87art.qr'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0.0'
+        // wersja z tagu wydania (np. v1.0.1 -> 1.0.1 / 10001)
+        versionName((project.findProperty('verName') ?: '1.0.1') as String)
+        versionCode((project.findProperty('verCode') ?: '10001') as Integer)
     }
-    buildTypes { release { minifyEnabled false } }
+    // wspólny klucz rodziny Paker (alias „paker”), w GitHub Actions z sekretów
+    signingConfigs {
+        paker {
+            def ks = System.getenv('PAKER_KS_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('PAKER_KS_PASS')
+                keyAlias 'paker'
+                keyPassword System.getenv('PAKER_KS_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('PAKER_KS_FILE')) signingConfig signingConfigs.paker
+        }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = '17' }
 }
