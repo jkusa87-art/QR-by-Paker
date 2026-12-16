@@ -3,12 +3,18 @@ const path = require('path');
 const fs = require('fs');
 
 let win = null;
+
+/* tytuł okna w języku systemu (14 języków, inaczej angielski) – strona i tak ustawia go po wybraniu języka */
+function appTitle() {
+  try { const I = require(path.join(__dirname, 'app', 'i18n.js')); return I.APP_NAMES[I.pick('', [app.getLocale()])]; }
+  catch { return 'QR Scanner and Generator by Paker'; }
+}
 const OK_URL = /^(https?:|mailto:|tel:)/i;
 
 function createWindow() {
   win = new BrowserWindow({
     width: 1180, height: 780, minWidth: 700, minHeight: 520, backgroundColor: '#0f1420',
-    title: app.getLocale().startsWith('pl') ? 'QR Skaner i Generator by Paker' : 'QR Scanner and Generator by Paker', icon: path.join(__dirname, 'icon.png'),
+    title: appTitle(), icon: path.join(__dirname, 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   win.loadFile(path.join(__dirname, 'app', 'index.html'));

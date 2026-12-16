@@ -13,7 +13,7 @@
   const I = window.PakerI18n;
   const LANG = I.pick(store.get('lang', ''), navigator.languages && navigator.languages.length ? navigator.languages : navigator.language);
   const T = I.translator(LANG);
-  const NAME = LANG === 'pl' ? 'QR Skaner i Generator by Paker' : 'QR Scanner and Generator by Paker';
+  const NAME = I.APP_NAMES[LANG] || I.APP_NAMES.en;
   document.documentElement.lang = LANG;
   document.title = NAME;
   if (android && window.PakerAndroid.setLang) window.PakerAndroid.setLang(LANG);
