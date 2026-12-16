@@ -22,11 +22,21 @@ jobs:
         with: { gradle-version: '8.7' }
       - name: Pliki wspólne
         run: ./sync.sh
-      - name: Build APK
-        working-directory: android
-        run: gradle assembleDebug --no-daemon
+      - name: Build APK (podpis kluczem paker)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PAKER_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if [ -z "$KS" ]; then echo "::error::Brak sekretu ANDROID_KEYSTORE_BASE64"; exit 1; fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/paker.keystore"
+          V="${TAG#v}"
+          IFS=. read -r MA MI PA <<< "$V"
+          cd android
+          PAKER_KS_FILE="$RUNNER_TEMP/paker.keystore" gradle assembleRelease --no-daemon -PverName="$V" -PverCode="$((MA*10000 + MI*100 + ${PA:-0}))"
+          rm -f "$RUNNER_TEMP/paker.keystore"
       - name: Rename
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk QR-Android.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk QR-Android.apk
       - uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
         with:
