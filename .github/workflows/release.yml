@@ -32,6 +32,7 @@ jobs:
           if [ -z "$KS" ]; then echo "::error::Brak sekretu ANDROID_KEYSTORE_BASE64"; exit 1; fi
           echo "$KS" | base64 -d > "$RUNNER_TEMP/paker.keystore"
           V="${TAG#v}"
+          case "$V" in [0-9]*) ;; *) V="1.0.1";; esac   # budowanie testowe z gałęzi
           IFS=. read -r MA MI PA <<< "$V"
           cd android
           PAKER_KS_FILE="$RUNNER_TEMP/paker.keystore" gradle assembleRelease --no-daemon -PverName="$V" -PverCode="$((MA*10000 + MI*100 + ${PA:-0}))"
