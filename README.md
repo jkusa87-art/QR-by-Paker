@@ -1,4 +1,4 @@
-# QR by Paker — zeskanuje i zrobi każdy kod
+# QR Skaner i Generator by Paker / QR Scanner and Generator by Paker — zeskanuje i zrobi każdy kod
 
 Skaner i generator kodów QR z rodziny Paker w trzech wersjach, ze wspólnym kodem (`shared/`).
 
@@ -9,6 +9,8 @@ Skaner i generator kodów QR z rodziny Paker w trzech wersjach, ze wspólnym kod
 | Strona | `web/` | To samo w przeglądarce (PWA, działa offline po pierwszym wejściu) |
 
 ## Funkcje
+**Języki (14):** polski, angielski, niemiecki, francuski, hiszpański, włoski, portugalski, niderlandzki, czeski, słowacki, ukraiński, rosyjski, turecki, chiński. Domyślnie język systemu, a gdy go brakuje – angielski; można zmienić w nagłówku. Teksty: `shared/i18n.js`.
+
 **Skaner**
 - kamera (wybór kamery, latarka, zielona ramka na wykrytym kodzie), plik, przeciągnięcie obrazu, wklejenie ze schowka (Ctrl+V), zrzut ekranu (komputer)
 - rozpoznaje zawartość: link, Wi-Fi (z hasłem do skopiowania), e-mail, telefon, SMS, lokalizacja, kontakt (vCard), tekst

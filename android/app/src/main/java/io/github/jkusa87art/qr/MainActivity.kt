@@ -9,6 +9,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -28,11 +29,14 @@ import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
 import java.io.File
+import java.util.Locale
 
 /** QR by Paker — zeskanuje i zrobi każdy kod. Interfejs to wspólny kod z folderu shared/ (WebView). */
 class MainActivity : Activity() {
 
     private lateinit var web: WebView
+    // napisy w języku wybranym w interfejsie (do tego czasu: systemowym)
+    private var texts: Context? = null
     private var pendingPerm: PermissionRequest? = null
     private var fileCb: ValueCallback<Array<Uri>>? = null
 
@@ -122,7 +126,7 @@ class MainActivity : Activity() {
                     r.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
                 } else {
                     r.deny()
-                    toast("Brak zgody na kamerę – możesz skanować ze zdjęcia.")
+                    toast(tr(R.string.no_camera))
                 }
             }
         }
@@ -143,6 +147,8 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    private fun tr(id: Int): String = (texts ?: this).getString(id)
+
     private fun toast(msg: String) = runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show() }
 
     private fun safeName(n: String) = n.replace(Regex("[^\\w.\\- ]"), "_").ifEmpty { "kod-qr.png" }
@@ -160,7 +166,7 @@ class MainActivity : Activity() {
             clipData = ClipData.newRawUri(name, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        runOnUiThread { startActivity(Intent.createChooser(i, "Udostępnij kod QR")) }
+        runOnUiThread { startActivity(Intent.createChooser(i, tr(R.string.share_title))) }
     }
 
     /** Most JS → Android (wywoływany z app.js jako window.PakerAndroid). */
@@ -177,18 +183,18 @@ class MainActivity : Activity() {
                         put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/QR by Paker")
                     }
                     val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)
-                    if (uri == null) { toast("Nie udało się zapisać pliku"); return false }
+                    if (uri == null) { toast(tr(R.string.save_failed)); return false }
                     val out = contentResolver.openOutputStream(uri)
-                    if (out == null) { toast("Nie udało się zapisać pliku"); return false }
+                    if (out == null) { toast(tr(R.string.save_failed)); return false }
                     out.use { it.write(bytes) }
-                    toast("Zapisano w Pobranych, w folderze „QR by Paker”")
+                    toast(tr(R.string.saved))
                 } else {
                     // Android 7–9: bez uprawnień do pamięci – pokazujemy menu udostępniania (można zapisać na dysku)
                     shareBytes(bytes, safe, mime)
                 }
                 true
             } catch (e: Exception) {
-                toast("Nie udało się zapisać pliku")
+                toast(tr(R.string.save_failed))
                 false
             }
         }
@@ -198,7 +204,7 @@ class MainActivity : Activity() {
             try {
                 shareBytes(Base64.decode(b64, Base64.DEFAULT), safeName(name), mime)
             } catch (e: Exception) {
-                toast("Nie udało się udostępnić")
+                toast(tr(R.string.share_failed))
             }
         }
 
@@ -209,9 +215,16 @@ class MainActivity : Activity() {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                 } catch (e: ActivityNotFoundException) {
-                    toast("Brak aplikacji, która otworzy ten adres")
+                    toast(tr(R.string.no_app))
                 }
             }
+        }
+
+        @JavascriptInterface
+        fun setLang(code: String) {
+            val cfg = Configuration(resources.configuration)
+            cfg.setLocale(Locale.forLanguageTag(code))
+            texts = createConfigurationContext(cfg)
         }
 
         @JavascriptInterface

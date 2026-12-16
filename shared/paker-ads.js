@@ -39,7 +39,7 @@
     ['pdf-reader', 'PDF Reader by Paker', 'czyta każdy PDF', 'reads any PDF'],
     ['office', 'Office by Paker', 'napisze, policzy i pokaże', 'writes, calculates and presents'],
     ['pdf-editor', 'PDF Editor by Paker', 'przerobi każdy PDF', 'reworks every PDF'],
-    ['qr', 'QR by Paker', 'zeskanuje i zrobi każdy kod', 'scans and makes every code'],
+    ['qr', 'QR Skaner i Generator by Paker', 'zeskanuje i zrobi każdy kod', 'scans and makes every code'],
     ['hardcheck', 'HardCheck by Paker', 'sprawdzi sprzęt przed zakupem', 'checks hardware before you buy']
   ].filter(function (a) { return a[0] !== me; }).map(function (a) {
     return { id: a[0], title: a[1], text: { pl: a[2], en: a[3] }, url: SITE };

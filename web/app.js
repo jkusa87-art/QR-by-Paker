@@ -9,73 +9,83 @@
     set(k, v) { try { localStorage.setItem('paker-qr-' + k, JSON.stringify(v)); } catch (e) { /* brak pamięci – trudno */ } },
   };
 
+  /* ====================== język ====================== */
+  const I = window.PakerI18n;
+  const LANG = I.pick(store.get('lang', ''), navigator.languages && navigator.languages.length ? navigator.languages : navigator.language);
+  const T = I.translator(LANG);
+  const NAME = LANG === 'pl' ? 'QR Skaner i Generator by Paker' : 'QR Scanner and Generator by Paker';
+  document.documentElement.lang = LANG;
+  document.title = NAME;
+  if (android && window.PakerAndroid.setLang) window.PakerAndroid.setLang(LANG);
+
   /* ====================== układ ====================== */
   $('#app').innerHTML = `
   <header>
     <img class="logo" src="icon.png" alt="">
-    <div><h1>QR by Paker</h1><small>zeskanuje i zrobi każdy kod</small></div>
+    <div><h1>${NAME}</h1><small>${T('zeskanuje i zrobi każdy kod')}</small></div>
     <div class="sp"></div>
+    <select id="lang" style="width:auto" aria-label="${T('Język')}">${Object.keys(I.NAMES).map((c) => `<option value="${c}"${c === LANG ? ' selected' : ''}>${I.NAMES[c]}</option>`).join('')}</select>
   </header>
   <nav class="tabsbar" role="tablist">
-    <button class="mtab on" id="tabScan" role="tab" aria-selected="true">Skanuj</button>
-    <button class="mtab" id="tabGen" role="tab" aria-selected="false">Generuj</button>
+    <button class="mtab on" id="tabScan" role="tab" aria-selected="true">${T('Skanuj')}</button>
+    <button class="mtab" id="tabGen" role="tab" aria-selected="false">${T('Generuj')}</button>
   </nav>
 
   <div class="page" id="pgScan">
-    <section class="card"><h2>Kamera <span class="sp"></span><select id="cams" style="width:auto;max-width:55%" hidden></select></h2>
+    <section class="card"><h2>${T('Kamera')} <span class="sp"></span><select id="cams" style="width:auto;max-width:55%" hidden></select></h2>
       <div class="pad">
-        <div class="vwrap" id="vwrap"><video id="vid" playsinline muted></video><canvas id="ovl"></canvas><div class="ph" id="vph">Kamera jest wyłączona.<br>Naciśnij „Włącz kamerę”, aby skanować.</div></div>
+        <div class="vwrap" id="vwrap"><video id="vid" playsinline muted></video><canvas id="ovl"></canvas><div class="ph" id="vph">${T('Kamera jest wyłączona.')}<br>${T('Naciśnij „Włącz kamerę”, aby skanować.')}</div></div>
         <div class="row">
-          <button class="btn pri" id="camBtn">Włącz kamerę</button>
-          <button class="btn" id="torch" hidden>Latarka</button>
-          <label class="chk"><input type="checkbox" id="beep" checked> Dźwięk po odczycie</label>
+          <button class="btn pri" id="camBtn">${T(T('Włącz kamerę'))}</button>
+          <button class="btn" id="torch" hidden>${T('Latarka')}</button>
+          <label class="chk"><input type="checkbox" id="beep" checked> ${T('Dźwięk po odczycie')}</label>
         </div>
         <div id="camErr" class="bad" hidden></div>
       </div></section>
     <div class="side" style="overflow:visible">
-      <section class="card"><h2>Ze zdjęcia lub z ekranu</h2><div class="pad">
-        <div class="drop" id="drop">Przeciągnij tu obraz z kodem, wklej go (Ctrl+V) albo wybierz plik.</div>
-        <div class="row"><button class="btn" id="pick">Wybierz obraz…</button><input type="file" id="file" accept="image/*" hidden>
-          ${desktop ? '<button class="btn" id="screen">Skanuj ekran</button>' : ''}</div>
+      <section class="card"><h2>${T('Ze zdjęcia lub z ekranu')}</h2><div class="pad">
+        <div class="drop" id="drop">${T('Przeciągnij tu obraz z kodem, wklej go (Ctrl+V) albo wybierz plik.')}</div>
+        <div class="row"><button class="btn" id="pick">${T('Wybierz obraz…')}</button><input type="file" id="file" accept="image/*" hidden>
+          ${desktop ? '<button class="btn" id="screen">' + T('Skanuj ekran') + '</button>' : ''}</div>
         <div id="imgErr" class="bad" hidden></div>
       </div></section>
-      <section class="card"><h2>Wynik</h2><div class="pad" id="resBox"><div class="empty" style="padding:18px">Tu pojawi się zawartość odczytanego kodu.</div></div></section>
-      <section class="card"><h2>Historia skanów <span class="sp"></span><button class="btn sm danger" id="histClr">Wyczyść</button></h2>
-        <ul class="hist" id="hist"></ul><div class="note" id="histNote">Historia jest tylko na tym urządzeniu. Nic nie jest wysyłane.</div></section>
+      <section class="card"><h2>${T('Wynik')}</h2><div class="pad" id="resBox"><div class="empty" style="padding:18px">${T('Tu pojawi się zawartość odczytanego kodu.')}</div></div></section>
+      <section class="card"><h2>${T('Historia skanów')} <span class="sp"></span><button class="btn sm danger" id="histClr">${T('Wyczyść')}</button></h2>
+        <ul class="hist" id="hist"></ul><div class="note" id="histNote">${T('Historia jest tylko na tym urządzeniu. Nic nie jest wysyłane.')}</div></section>
     </div>
   </div>
 
   <div class="page" id="pgGen" hidden>
-    <section class="card"><h2>Zawartość kodu</h2><div class="pad">
+    <section class="card"><h2>${T('Zawartość kodu')}</h2><div class="pad">
       <div class="chips" id="types"></div>
       <div id="form" style="margin-top:14px"></div>
     </div></section>
     <div class="side" style="overflow:visible">
-      <section class="card" id="prevCard"><h2>Podgląd <span class="sp"></span><span id="info" style="text-transform:none;letter-spacing:0"></span></h2>
-        <div class="preview"><canvas id="cv" width="360" height="360" hidden></canvas><div class="ph" id="cvph">Wpisz dane, a kod pojawi się tutaj.</div></div>
+      <section class="card" id="prevCard"><h2>${T('Podgląd')} <span class="sp"></span><span id="info" style="text-transform:none;letter-spacing:0"></span></h2>
+        <div class="preview"><canvas id="cv" width="360" height="360" hidden></canvas><div class="ph" id="cvph">${T('Wpisz dane, a kod pojawi się tutaj.')}</div></div>
         <div class="pad"><div id="gErr" class="bad" hidden></div><div id="gWarn" class="warn" hidden></div>
-          <div class="row"><button class="btn pri" id="savePng" disabled>Zapisz PNG</button><button class="btn" id="saveSvg" disabled>Zapisz SVG</button>
-            <button class="btn" id="copyImg" disabled>Kopiuj obraz</button>
-            ${android || (navigator.share && navigator.canShare) ? '<button class="btn" id="shareImg" disabled>Udostępnij</button>' : ''}
-            ${desktop || !android ? '<button class="btn" id="print" disabled>Drukuj</button>' : ''}</div></div></section>
-      <section class="card"><h2>Wygląd</h2><div class="pad">
+          <div class="row"><button class="btn pri" id="savePng" disabled>${T('Zapisz PNG')}</button><button class="btn" id="saveSvg" disabled>${T('Zapisz SVG')}</button>
+            <button class="btn" id="copyImg" disabled>${T('Kopiuj obraz')}</button>
+            ${android || (navigator.share && navigator.canShare) ? '<button class="btn" id="shareImg" disabled>' + T('Udostępnij') + '</button>' : ''}
+            ${desktop || !android ? '<button class="btn" id="print" disabled>' + T('Drukuj') + '</button>' : ''}</div></div></section>
+      <section class="card"><h2>${T('Wygląd')}</h2><div class="pad">
         <div class="two">
-          <div class="fld"><label>Kolor kodu</label><div class="row"><input type="color" id="fg" value="#000000"></div></div>
-          <div class="fld"><label>Kolor tła</label><div class="row"><input type="color" id="bg" value="#ffffff"><label class="chk"><input type="checkbox" id="tr"> przezroczyste</label></div></div>
+          <div class="fld"><label>${T('Kolor kodu')}</label><div class="row"><input type="color" id="fg" value="#000000"></div></div>
+          <div class="fld"><label>${T('Kolor tła')}</label><div class="row"><input type="color" id="bg" value="#ffffff"><label class="chk"><input type="checkbox" id="tr"> ${T('przezroczyste')}</label></div></div>
         </div>
-        <div class="fld"><label>Kształt</label><div class="chips" id="styles"><button class="chip on" data-v="square">Kwadraty</button><button class="chip" data-v="round">Zaokrąglone</button></div></div>
+        <div class="fld"><label>${T('Kształt')}</label><div class="chips" id="styles"><button class="chip on" data-v="square">${T('Kwadraty')}</button><button class="chip" data-v="round">${T('Zaokrąglone')}</button></div></div>
         <div class="two">
-          <div class="fld"><label>Odporność na uszkodzenia</label><select id="ecc"><option value="L">L – 7 % (najwięcej danych)</option><option value="M" selected>M – 15 % (zalecana)</option><option value="Q">Q – 25 %</option><option value="H">H – 30 % (najbardziej odporny)</option></select></div>
-          <div class="fld"><label>Rozmiar pliku PNG</label><select id="px"><option>256</option><option>512</option><option selected>1024</option><option>2048</option><option>4096</option></select></div>
+          <div class="fld"><label>${T('Odporność na uszkodzenia')}</label><select id="ecc"><option value="L">${T('L – 7 % (najwięcej danych)')}</option><option value="M" selected>${T('M – 15 % (zalecana)')}</option><option value="Q">Q – 25 %</option><option value="H">${T('H – 30 % (najbardziej odporny)')}</option></select></div>
+          <div class="fld"><label>${T('Rozmiar pliku PNG')}</label><select id="px"><option>256</option><option>512</option><option selected>1024</option><option>2048</option><option>4096</option></select></div>
         </div>
-        <div class="fld"><label>Margines: <b id="mv">4</b> pól</label><input type="range" id="margin" min="0" max="8" value="4"></div>
-        <div class="fld"><label>Logo w środku (opcjonalnie)</label>
-          <div class="row"><button class="btn" id="logoBtn">Wybierz obraz…</button><button class="btn" id="logoOwn">Logo Paker</button><button class="btn danger" id="logoClr" hidden>Usuń logo</button><input type="file" id="logoFile" accept="image/*" hidden><span id="logoName" style="color:var(--mut)"></span></div>
-          <div class="note" style="padding:4px 0 0">Z logiem kod przełącza się na najwyższą odporność (H).</div></div>
+        <div class="fld"><label>${T('Margines (w polach)')}: <b id="mv">4</b></label><input type="range" id="margin" min="0" max="8" value="4"></div>
+        <div class="fld"><label>${T('Logo w środku (opcjonalnie)')}</label>
+          <div class="row"><button class="btn" id="logoBtn">${T('Wybierz obraz…')}</button><button class="btn" id="logoOwn">${T('Logo Paker')}</button><button class="btn danger" id="logoClr" hidden>${T('Usuń logo')}</button><input type="file" id="logoFile" accept="image/*" hidden><span id="logoName" style="color:var(--mut)"></span></div>
+          <div class="note" style="padding:4px 0 0">${T('Z logiem kod przełącza się na najwyższą odporność (H).')}</div></div>
       </div></section>
     </div>
   </div>
-  <div class="foot">Wszystko dzieje się lokalnie – nic nie jest wysyłane. Program z rodziny <a href="https://jkusa87-art.github.io/" target="_blank" rel="noopener">Paker</a> · „QR Code” jest znakiem towarowym DENSO WAVE INCORPORATED.</div>`;
+  <div class="foot">${T('Wszystko dzieje się lokalnie – nic nie jest wysyłane.')} <a href="https://jkusa87-art.github.io/" target="_blank" rel="noopener">${T('Program z rodziny Paker')}</a> · ${T('„QR Code” jest znakiem towarowym DENSO WAVE INCORPORATED.')}</div>`;
 
   /* ====================== wspólne ====================== */
   let toastT;
@@ -84,20 +94,21 @@
     const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; t.setAttribute('role', 'status');
     document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2400);
   }
+  $('#lang').onchange = (e) => { store.set('lang', e.target.value); location.reload(); };
   function showErr(el, m) { el.hidden = !m; el.textContent = m || ''; }
 
   async function copyText(t) {
-    try { await navigator.clipboard.writeText(t); toast('Skopiowano'); return; } catch (e) { /* próbujemy dalej */ }
-    if (android) { try { window.PakerAndroid.copyText(t); toast('Skopiowano'); return; } catch (e) { /* nic */ } }
+    try { await navigator.clipboard.writeText(t); toast(T('Skopiowano')); return; } catch (e) { /* próbujemy dalej */ }
+    if (android) { try { window.PakerAndroid.copyText(t); toast(T('Skopiowano')); return; } catch (e) { /* nic */ } }
     const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); toast('Skopiowano'); } catch (e) { toast('Nie udało się skopiować'); }
+    try { document.execCommand('copy'); toast(T('Skopiowano')); } catch (e) { toast(T('Nie udało się skopiować')); }
     ta.remove();
   }
   function blobToDataURL(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); }); }
 
   async function saveBlob(name, blob) {
-    if (desktop) { const ok = await window.paker.save(name, await blobToDataURL(blob)); if (ok) toast('Zapisano'); return; }
+    if (desktop) { const ok = await window.paker.save(name, await blobToDataURL(blob)); if (ok) toast(T('Zapisano')); return; }
     if (android) {
       const b64 = (await blobToDataURL(blob)).split(',')[1];
       const ok = window.PakerAndroid.saveFile(b64, name, blob.type || 'application/octet-stream');
@@ -109,7 +120,7 @@
   async function shareBlob(name, blob) {
     if (android) { window.PakerAndroid.shareFile((await blobToDataURL(blob)).split(',')[1], name, blob.type); return; }
     const f = new File([blob], name, { type: blob.type });
-    try { await navigator.share({ files: [f], title: 'Kod QR' }); } catch (e) { /* anulowano */ }
+    try { await navigator.share({ files: [f], title: T('Kod QR') }); } catch (e) { /* anulowano */ }
   }
   function openLink(u) {
     if (!/^(https?:|mailto:|tel:|sms:|geo:)/i.test(u)) return;
@@ -184,30 +195,30 @@
   }
 
   /* ---- wynik ---- */
-  const KIND_PL = { wifi: 'Sieć Wi-Fi', url: 'Link', email: 'E-mail', tel: 'Telefon', sms: 'SMS', geo: 'Lokalizacja', vcard: 'Kontakt', text: 'Tekst' };
+  const KIND_PL = { wifi: 'Sieć Wi-Fi', url: 'Link', email: T('E-mail'), tel: T('Telefon'), sms: 'SMS', geo: 'Lokalizacja', vcard: 'Kontakt', text: 'Tekst' };
   function kvRows(rows) { return '<div class="kv">' + rows.filter((r) => r[1]).map((r) => `<span>${esc(r[0])}</span><span style="word-break:break-all">${esc(r[1])}</span>`).join('') + '</div>'; }
 
   function showResult(items, source) {
     const box = $('#resBox'); box.innerHTML = '';
-    if (!items.length) { box.innerHTML = '<div class="empty" style="padding:18px">Tu pojawi się zawartość odczytanego kodu.</div>'; return; }
+    if (!items.length) { box.innerHTML = '<div class="empty" style="padding:18px">' + T('Tu pojawi się zawartość odczytanego kodu.') + '</div>'; return; }
     items.forEach((it) => {
       const p = Q.parse(it.text), f = p.fields, el = document.createElement('div'); el.className = 'res';
       let body = '', acts = '';
       if (p.kind === 'wifi') {
-        const secPl = { WPA: 'WPA/WPA2', WPA2: 'WPA2', SAE: 'WPA3', WEP: 'WEP', nopass: 'Otwarta (bez hasła)' }[f.sec] || f.sec;
-        body = kvRows([['Nazwa sieci', f.ssid], ['Hasło', f.pass || (f.sec === 'nopass' ? '' : '(brak)')], ['Zabezpieczenia', secPl], ['Ukryta', f.hidden ? 'tak' : '']]);
-        acts = (f.pass ? '<button class="btn sm" data-a="pass">Kopiuj hasło</button>' : '') + '<button class="btn sm" data-a="ssid">Kopiuj nazwę</button>';
+        const secPl = { WPA: 'WPA/WPA2', WPA2: 'WPA2', SAE: 'WPA3', WEP: 'WEP', nopass: T('Otwarta (bez hasła)') }[f.sec] || f.sec;
+        body = kvRows([[T('Nazwa sieci'), f.ssid], [T('Hasło'), f.pass || (f.sec === 'nopass' ? '' : T('(brak)'))], [T('Zabezpieczenia'), secPl], [T('Ukryta'), f.hidden ? T('tak') : '']]);
+        acts = (f.pass ? '<button class="btn sm" data-a="pass">' + T('Kopiuj hasło') + '</button>' : '') + '<button class="btn sm" data-a="ssid">' + T('Kopiuj nazwę') + '</button>';
       } else if (p.kind === 'url') {
-        const warn = /^http:\/\//i.test(f.url) ? '<div class="warn" style="margin:0;padding:0 12px 8px">Link bez szyfrowania (http). Otwieraj tylko jeśli ufasz źródłu.</div>' : '';
+        const warn = /^http:\/\//i.test(f.url) ? '<div class="warn" style="margin:0;padding:0 12px 8px">' + T('Link bez szyfrowania (http). Otwieraj tylko jeśli ufasz źródłu.') + '</div>' : '';
         body = '<div class="tx">' + esc(f.url) + '</div>' + warn;
-        acts = '<button class="btn sm pri" data-a="open">Otwórz link</button>';
-      } else if (p.kind === 'email') { body = kvRows([['Adres', f.to], ['Temat', f.subject], ['Treść', f.body]]); acts = '<button class="btn sm pri" data-a="open">Napisz e-mail</button>'; }
-      else if (p.kind === 'tel') { body = kvRows([['Numer', f.tel]]); acts = '<button class="btn sm pri" data-a="open">Zadzwoń</button>'; }
-      else if (p.kind === 'sms') { body = kvRows([['Numer', f.tel], ['Treść', f.msg]]); acts = '<button class="btn sm pri" data-a="open">Napisz SMS</button>'; }
-      else if (p.kind === 'geo') { body = kvRows([['Szerokość', f.lat], ['Długość', f.lon]]); acts = '<button class="btn sm pri" data-a="map">Pokaż na mapie</button>'; }
-      else if (p.kind === 'vcard') { body = kvRows([['Nazwa', f.name], ['Firma', f.org], ['Telefon', f.tel], ['E-mail', f.email], ['Strona', f.url]]); }
+        acts = '<button class="btn sm pri" data-a="open">' + T('Otwórz link') + '</button>';
+      } else if (p.kind === 'email') { body = kvRows([[T('Adres'), f.to], [T('Temat'), f.subject], [T('Treść'), f.body]]); acts = '<button class="btn sm pri" data-a="open">' + T('Napisz e-mail') + '</button>'; }
+      else if (p.kind === 'tel') { body = kvRows([[T('Numer'), f.tel]]); acts = '<button class="btn sm pri" data-a="open">' + T('Zadzwoń') + '</button>'; }
+      else if (p.kind === 'sms') { body = kvRows([[T('Numer'), f.tel], [T('Treść'), f.msg]]); acts = '<button class="btn sm pri" data-a="open">' + T('Napisz SMS') + '</button>'; }
+      else if (p.kind === 'geo') { body = kvRows([[T('Szerokość'), f.lat], [T('Długość'), f.lon]]); acts = '<button class="btn sm pri" data-a="map">' + T('Pokaż na mapie') + '</button>'; }
+      else if (p.kind === 'vcard') { body = kvRows([[T('Nazwa'), f.name], [T('Firma'), f.org], [T('Telefon'), f.tel], [T('E-mail'), f.email], [T('Strona'), f.url]]); }
       else body = '<div class="tx">' + esc(it.text) + '</div>';
-      el.innerHTML = `<div class="hd"><span class="tag s3">${esc(KIND_PL[p.kind] || 'Tekst')}</span>${it.fmt && it.fmt !== 'qr_code' ? '<span class="tag s1">' + esc(it.fmt.replace('_', ' ')) + '</span>' : ''}<span class="sp" style="flex:1"></span>${source ? '<small style="color:var(--mut)">' + esc(source) + '</small>' : ''}</div>${body}<div class="ac"><button class="btn sm" data-a="copy">Kopiuj całość</button>${acts}${it.fmt && it.fmt !== 'qr_code' ? '' : '<button class="btn sm" data-a="gen">Użyj w generatorze</button>'}</div>`;
+      el.innerHTML = `<div class="hd"><span class="tag s3">${esc(T(KIND_PL[p.kind] || 'Tekst'))}</span>${it.fmt && it.fmt !== 'qr_code' ? '<span class="tag s1">' + esc(it.fmt.replace('_', ' ')) + '</span>' : ''}<span class="sp" style="flex:1"></span>${source ? '<small style="color:var(--mut)">' + esc(source) + '</small>' : ''}</div>${body}<div class="ac"><button class="btn sm" data-a="copy">${T('Kopiuj całość')}</button>${acts}${it.fmt && it.fmt !== 'qr_code' ? '' : '<button class="btn sm" data-a="gen">' + T('Użyj w generatorze') + '</button>'}</div>`;
       el.querySelector('.ac').addEventListener('click', (e) => {
         const a = e.target.dataset.a; if (!a) return;
         if (a === 'copy') copyText(it.text);
@@ -228,11 +239,11 @@
   function renderHist() {
     const h = hist(), ul = $('#hist');
     ul.innerHTML = h.length ? '' : '';
-    $('#histNote').textContent = h.length ? 'Historia jest tylko na tym urządzeniu. Nic nie jest wysyłane.' : 'Brak zeskanowanych kodów. Historia jest tylko na tym urządzeniu.';
+    $('#histNote').textContent = h.length ? T('Historia jest tylko na tym urządzeniu. Nic nie jest wysyłane.') : T('Brak zeskanowanych kodów. Historia jest tylko na tym urządzeniu.');
     h.forEach((x) => {
       const p = Q.parse(x.text), li = document.createElement('li'); li.tabIndex = 0;
-      li.innerHTML = `<span class="t">${esc(x.text.replace(/\s+/g, ' '))}</span><span class="k">${esc(KIND_PL[p.kind] || '')}</span>`;
-      const go = () => { showResult([{ text: x.text }], 'z historii'); };
+      li.innerHTML = `<span class="t">${esc(x.text.replace(/\s+/g, ' '))}</span><span class="k">${esc(KIND_PL[p.kind] ? T(KIND_PL[p.kind]) : '')}</span>`;
+      const go = () => { showResult([{ text: x.text }], T('z historii')); };
       li.onclick = go; li.onkeydown = (e) => { if (e.key === 'Enter') go(); };
       ul.appendChild(li);
     });
@@ -248,24 +259,24 @@
   async function listCams() {
     try {
       const d = (await navigator.mediaDevices.enumerateDevices()).filter((x) => x.kind === 'videoinput');
-      const sel = $('#cams'); sel.innerHTML = d.map((x, i) => `<option value="${esc(x.deviceId)}">${esc(x.label || 'Kamera ' + (i + 1))}</option>`).join('');
+      const sel = $('#cams'); sel.innerHTML = d.map((x, i) => `<option value="${esc(x.deviceId)}">${esc(x.label || T('Kamera') + ' ' + (i + 1))}</option>`).join('');
       sel.hidden = d.length < 2;
       const cur = stream && stream.getVideoTracks()[0] && stream.getVideoTracks()[0].getSettings().deviceId; if (cur) sel.value = cur;
     } catch (e) { /* nic */ }
   }
   async function startCam(deviceId) {
     showErr($('#camErr'), '');
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showErr($('#camErr'), 'Ta przeglądarka nie udostępnia kamery (wymagane połączenie szyfrowane https). Użyj skanowania ze zdjęcia.'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showErr($('#camErr'), T('Ta przeglądarka nie udostępnia kamery (wymagane połączenie szyfrowane https). Użyj skanowania ze zdjęcia.')); return; }
     stopCam();
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: deviceId ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
     } catch (e) {
       const n = e && e.name;
-      showErr($('#camErr'), n === 'NotAllowedError' || n === 'SecurityError' ? 'Brak zgody na użycie kamery. Zezwól na dostęp w ustawieniach i spróbuj ponownie.' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'Nie znaleziono kamery.' : n === 'NotReadableError' ? 'Kamera jest zajęta przez inną aplikację.' : 'Nie udało się uruchomić kamery.');
+      showErr($('#camErr'), n === 'NotAllowedError' || n === 'SecurityError' ? T('Brak zgody na użycie kamery. Zezwól na dostęp w ustawieniach i spróbuj ponownie.') : n === 'NotFoundError' || n === 'OverconstrainedError' ? T('Nie znaleziono kamery.') : n === 'NotReadableError' ? T('Kamera jest zajęta przez inną aplikację.') : T('Nie udało się uruchomić kamery.'));
       return;
     }
     vid.srcObject = stream; await vid.play().catch(() => {});
-    $('#vph').hidden = true; $('#camBtn').textContent = 'Wyłącz kamerę';
+    $('#vph').hidden = true; $('#camBtn').textContent = T('Wyłącz kamerę');
     if (!$('.beam')) { const b = document.createElement('div'); b.className = 'beam'; $('#vwrap').appendChild(b); }
     const tr = stream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
     $('#torch').hidden = !caps.torch; $('#torch').dataset.on = '';
@@ -274,7 +285,7 @@
   function stopCam() {
     cancelAnimationFrame(loop); loop = 0;
     if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
-    vid.srcObject = null; $('#vph').hidden = false; $('#camBtn').textContent = 'Włącz kamerę'; $('#torch').hidden = true;
+    vid.srcObject = null; $('#vph').hidden = false; $('#camBtn').textContent = T('Włącz kamerę'); $('#torch').hidden = true;
     const b = $('.beam'); if (b) b.remove();
     ovl.getContext('2d').clearRect(0, 0, ovl.width, ovl.height);
   }
@@ -309,7 +320,7 @@
       }
       if (hit && hit.text) {
         drawBox(hit.pts);
-        if (hit.text !== lastText || Date.now() - lastAt > 4000) { lastText = hit.text; lastAt = Date.now(); onFound([{ text: hit.text, fmt: hit.fmt }], 'z kamery'); }
+        if (hit.text !== lastText || Date.now() - lastAt > 4000) { lastText = hit.text; lastAt = Date.now(); onFound([{ text: hit.text, fmt: hit.fmt }], T('z kamery')); }
         else lastAt = Date.now();
       }
     } catch (e) { /* pojedyncza klatka – pomijamy */ }
@@ -319,7 +330,7 @@
   $('#torch').onclick = async () => {
     const tr = stream && stream.getVideoTracks()[0]; if (!tr) return;
     const on = $('#torch').dataset.on !== '1';
-    try { await tr.applyConstraints({ advanced: [{ torch: on }] }); $('#torch').dataset.on = on ? '1' : ''; $('#torch').classList.toggle('on', on); } catch (e) { toast('Latarka niedostępna'); }
+    try { await tr.applyConstraints({ advanced: [{ torch: on }] }); $('#torch').dataset.on = on ? '1' : ''; $('#torch').classList.toggle('on', on); } catch (e) { toast(T('Latarka niedostępna')); }
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden && stream) stopCam(); });
 
@@ -328,23 +339,23 @@
     showErr($('#imgErr'), '');
     try {
       const bmp = await bitmapFrom(blob), items = decodeBitmap(bmp);
-      if (!items.length) { showErr($('#imgErr'), 'Nie znaleziono kodu QR na tym obrazie. Spróbuj ostrzejszego zdjęcia lub wykadruj sam kod.'); return; }
+      if (!items.length) { showErr($('#imgErr'), T('Nie znaleziono kodu QR na tym obrazie. Spróbuj ostrzejszego zdjęcia lub wykadruj sam kod.')); return; }
       onFound(items, source);
-    } catch (e) { showErr($('#imgErr'), 'Nie udało się wczytać obrazu.'); }
+    } catch (e) { showErr($('#imgErr'), T('Nie udało się wczytać obrazu.')); }
   }
   $('#pick').onclick = () => $('#file').click();
-  $('#file').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) scanBlob(f, 'z pliku'); };
+  $('#file').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) scanBlob(f, T('z pliku')); };
   const drop = $('#drop');
   ['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => { if ($('#pgScan').hidden) return; e.preventDefault(); drop.classList.add('over'); }));
   ['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => { drop.classList.remove('over'); }));
   document.addEventListener('drop', (e) => {
     if ($('#pgScan').hidden) return; e.preventDefault();
-    const f = [...(e.dataTransfer.files || [])].find((x) => x.type.startsWith('image/')); if (f) scanBlob(f, 'z pliku');
+    const f = [...(e.dataTransfer.files || [])].find((x) => x.type.startsWith('image/')); if (f) scanBlob(f, T('z pliku'));
   });
   document.addEventListener('paste', (e) => {
     if ($('#pgScan').hidden || /INPUT|TEXTAREA/.test((e.target.tagName || ''))) return;
     const it = [...(e.clipboardData ? e.clipboardData.items : [])].find((x) => x.type.startsWith('image/'));
-    if (it) { e.preventDefault(); scanBlob(it.getAsFile(), 'ze schowka'); }
+    if (it) { e.preventDefault(); scanBlob(it.getAsFile(), T('ze schowka')); }
   });
   if (desktop && $('#screen')) {
     $('#screen').onclick = async () => {
@@ -352,9 +363,9 @@
       try {
         const shots = await window.paker.capture(); let all = [];
         for (const d of shots) { const b = await (await fetch(d)).blob(); const items = decodeBitmap(await bitmapFrom(b)); items.forEach((i) => { if (!all.some((a) => a.text === i.text)) all.push(i); }); }
-        if (!all.length) showErr($('#imgErr'), 'Nie znaleziono kodu QR na ekranie. Upewnij się, że kod jest w całości widoczny.');
-        else onFound(all, 'z ekranu');
-      } catch (e) { showErr($('#imgErr'), 'Nie udało się zrobić zrzutu ekranu.'); }
+        if (!all.length) showErr($('#imgErr'), T('Nie znaleziono kodu QR na ekranie. Upewnij się, że kod jest w całości widoczny.'));
+        else onFound(all, T('z ekranu'));
+      } catch (e) { showErr($('#imgErr'), T('Nie udało się zrobić zrzutu ekranu.')); }
     };
   }
 
@@ -362,26 +373,27 @@
   const FORMS = {
     text: [['text', 'Tekst', 'area', 'Dowolny tekst…']],
     url: [['url', 'Adres strony', 'url', 'jkusa87-art.github.io']],
-    wifi: [['ssid', 'Nazwa sieci (SSID)', 'text', ''], ['pass', 'Hasło', 'text', ''], ['sec', 'Zabezpieczenia', 'select', [['WPA', 'WPA/WPA2/WPA3'], ['WEP', 'WEP'], ['nopass', 'Otwarta (bez hasła)']]], ['hidden', 'Sieć ukryta', 'check']],
-    email: [['to', 'Adres e-mail', 'email', 'jan@example.com'], ['subject', 'Temat', 'text', ''], ['body', 'Treść', 'area', '']],
+    wifi: [['ssid', 'Nazwa sieci (SSID)', 'text', ''], ['pass', T('Hasło'), 'text', ''], ['sec', T('Zabezpieczenia'), 'select', [['WPA', 'WPA/WPA2/WPA3'], ['WEP', 'WEP'], ['nopass', 'Otwarta (bez hasła)']]], ['hidden', 'Sieć ukryta', 'check']],
+    email: [['to', 'Adres e-mail', 'email', 'jan@example.com'], ['subject', T('Temat'), 'text', ''], ['body', T('Treść'), 'area', '']],
     tel: [['tel', 'Numer telefonu', 'tel', '+48 600 100 200']],
     sms: [['tel', 'Numer telefonu', 'tel', '+48 600 100 200'], ['msg', 'Treść wiadomości', 'area', '']],
-    vcard: [['first', 'Imię', 'text', ''], ['last', 'Nazwisko', 'text', ''], ['org', 'Firma', 'text', ''], ['tel', 'Telefon', 'tel', ''], ['email', 'E-mail', 'email', ''], ['url', 'Strona', 'url', '']],
+    vcard: [['first', 'Imię', 'text', ''], ['last', 'Nazwisko', 'text', ''], ['org', T('Firma'), 'text', ''], ['tel', T('Telefon'), 'tel', ''], ['email', T('E-mail'), 'email', ''], ['url', T('Strona'), 'url', '']],
     geo: [['lat', 'Szerokość geograficzna', 'text', '52.2297'], ['lon', 'Długość geograficzna', 'text', '21.0122']],
   };
   const g = { type: store.get('type', 'url'), fields: {}, opt: Object.assign({ fg: '#000000', bg: '#ffffff', transparent: false, style: 'square', ecc: 'M', px: 1024, margin: 4 }, store.get('opt', {})), logo: null, logoName: '', canvas: null, text: '' };
   if (!FORMS[g.type]) g.type = 'url';
 
   function renderTypes() {
-    $('#types').innerHTML = Object.keys(FORMS).map((k) => `<button class="chip${k === g.type ? ' on' : ''}" data-t="${k}">${esc(Q.TYPES[k].label)}</button>`).join('');
+    $('#types').innerHTML = Object.keys(FORMS).map((k) => `<button class="chip${k === g.type ? ' on' : ''}" data-t="${k}">${esc(T(Q.TYPES[k].label))}</button>`).join('');
   }
   $('#types').onclick = (e) => { const t = e.target.dataset.t; if (!t) return; g.type = t; store.set('type', t); renderTypes(); renderForm(); renderGen(); };
   function renderForm() {
     const f = g.fields[g.type] || (g.fields[g.type] = {});
-    $('#form').innerHTML = FORMS[g.type].map(([k, label, kind, extra]) => {
+    $('#form').innerHTML = FORMS[g.type].map(([k, key, kind, hint]) => {
+      const label = T(key), extra = typeof hint === 'string' ? T(hint) : hint;
       const id = 'f_' + k, v = f[k] == null ? '' : f[k];
       if (kind === 'check') return `<label class="chk fld"><input type="checkbox" id="${id}" ${f[k] ? 'checked' : ''}> ${esc(label)}</label>`;
-      if (kind === 'select') return `<div class="fld"><label for="${id}">${esc(label)}</label><select id="${id}">${extra.map((o) => `<option value="${o[0]}" ${(f[k] || extra[0][0]) === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>`;
+      if (kind === 'select') return `<div class="fld"><label for="${id}">${esc(label)}</label><select id="${id}">${extra.map((o) => `<option value="${o[0]}" ${(f[k] || extra[0][0]) === o[0] ? 'selected' : ''}>${esc(T(o[1]))}</option>`).join('')}</select></div>`;
       if (kind === 'area') return `<div class="fld"><label for="${id}">${esc(label)}</label><textarea id="${id}" placeholder="${esc(extra)}">${esc(v)}</textarea></div>`;
       const typ = kind === 'url' ? 'text' : kind;
       return `<div class="fld"><label for="${id}">${esc(label)}</label><input id="${id}" type="${typ}" value="${esc(v)}" placeholder="${esc(extra)}" autocomplete="off" ${kind === 'url' ? 'inputmode="url"' : ''}></div>`;
@@ -416,7 +428,7 @@
   $('#logoBtn').onclick = () => $('#logoFile').click();
   $('#logoFile').onchange = async (e) => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { setLogo(await bitmapFrom(f), f.name); } catch (er) { toast('Nie udało się wczytać logo'); }
+    try { setLogo(await bitmapFrom(f), f.name); } catch (er) { toast(T('Nie udało się wczytać logo')); }
   };
   $('#logoOwn').onclick = () => { const i = new Image(); i.onload = () => setLogo(i, 'Paker'); i.src = window.PAKER_LOGO; };
   $('#logoClr').onclick = () => setLogo(null, '');
@@ -432,20 +444,20 @@
     if (!text) { cv.hidden = true; $('#cvph').hidden = false; $('#info').textContent = ''; setBtn(false); return; }
     const ecc = g.logo ? 'H' : g.opt.ecc;
     let m;
-    try { m = Q.matrix(text, ecc); } catch (e) { cv.hidden = true; $('#cvph').hidden = false; $('#info').textContent = ''; setBtn(false); showErr($('#gErr'), 'Za dużo danych na jeden kod QR' + (ecc !== 'L' ? ' – obniż odporność na uszkodzenia (np. do L) lub skróć treść.' : ' – skróć treść.')); return; }
+    try { m = Q.matrix(text, ecc); } catch (e) { cv.hidden = true; $('#cvph').hidden = false; $('#info').textContent = ''; setBtn(false); showErr($('#gErr'), T(ecc !== 'L' ? 'Za dużo danych na jeden kod QR – obniż odporność na uszkodzenia (np. do L) lub skróć treść.' : 'Za dużo danych na jeden kod QR – skróć treść.')); return; }
     cv.hidden = false; $('#cvph').hidden = true;
     const px = Math.min(g.opt.px, 4096), preview = 720;
     const opt = Object.assign({}, g.opt);
     cv.width = cv.height = preview; Q.draw(cv.getContext('2d'), m, opt, preview, g.logo);
     g.matrix = m; g.drawOpt = opt;
-    $('#info').textContent = 'wersja ' + m.version + ' · ' + m.n + '×' + m.n + ' pól' + (g.logo ? ' · ECC H' : '');
+    $('#info').textContent = T('wersja {v} · {n}×{n} pól', { v: m.version, n: m.n }) + (g.logo ? ' · ECC H' : '');
     const w = [];
     const c = Q.contrast(opt.fg, opt.transparent ? '#ffffff' : opt.bg);
-    if (!opt.transparent && opt.fg !== opt.bg && lumGt(opt.fg, opt.bg)) w.push('Kod jaśniejszy od tła (odwrócony) – wiele czytników go nie odczyta.');
-    if (c < 4) w.push('Za mały kontrast kodu i tła – kod może się źle skanować.');
-    if (opt.transparent) w.push('Przezroczyste tło: na ciemnym tle kod może być nieczytelny.');
-    if (opt.margin < 2) w.push('Zbyt mały margines – zalecane co najmniej 4 pola.');
-    if (m.n > 61 && px < 1024) w.push('Dużo danych – zapisz kod w większym rozmiarze.');
+    if (!opt.transparent && opt.fg !== opt.bg && lumGt(opt.fg, opt.bg)) w.push(T('Kod jaśniejszy od tła (odwrócony) – wiele czytników go nie odczyta.'));
+    if (c < 4) w.push(T('Za mały kontrast kodu i tła – kod może się źle skanować.'));
+    if (opt.transparent) w.push(T('Przezroczyste tło: na ciemnym tle kod może być nieczytelny.'));
+    if (opt.margin < 2) w.push(T('Zbyt mały margines – zalecane co najmniej 4 pola.'));
+    if (m.n > 61 && px < 1024) w.push(T('Dużo danych – zapisz kod w większym rozmiarze.'));
     if (w.length) { $('#gWarn').hidden = false; $('#gWarn').textContent = w.join(' '); }
     setBtn(true);
   }
@@ -472,8 +484,8 @@
     const b = await pngBlob();
     try {
       if (desktop) { await window.paker.copyImage(await blobToDataURL(b)); } else await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
-      toast('Obraz skopiowany');
-    } catch (e) { toast('Przeglądarka nie pozwala kopiować obrazu – użyj „Zapisz PNG”'); }
+      toast(T('Obraz skopiowany'));
+    } catch (e) { toast(T('Przeglądarka nie pozwala kopiować obrazu – użyj „Zapisz PNG”')); }
   };
   if ($('#shareImg')) $('#shareImg').onclick = async () => shareBlob(fileBase() + '.png', await pngBlob());
   if ($('#print')) $('#print').onclick = () => { const c = $('#cv'); c.width = c.height = 1200; Q.draw(c.getContext('2d'), g.matrix, g.drawOpt, 1200, g.logo); window.print(); setTimeout(renderGen, 300); };
