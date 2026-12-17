@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 if command -v convert >/dev/null 2>&1; then
   printf "window.PAKER_LOGO='data:image/png;base64,%s';\n" "$(convert shared/icon.png -resize 256x256 png:- | base64 -w0)" > shared/logo.js
 fi
-FILES="paker-ads.js qrcode.js jsQR.js i18n.js core.js logo.js app.js style.css index.html icon.png"
+FILES="paker-theme.js paker-ads.js qrcode.js jsQR.js i18n.js core.js logo.js app.js style.css index.html icon.png"
 for d in web desktop/app android/app/src/main/assets; do
   mkdir -p "$d"
   for f in $FILES; do cp shared/$f "$d/$f"; done
