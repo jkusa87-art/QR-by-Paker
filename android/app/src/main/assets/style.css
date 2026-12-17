@@ -119,3 +119,11 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   #pgGen>.card{overflow:auto}
   #pgGen .preview canvas{height:min(300px,max(120px,calc(100vh - 360px)))}
 }
+
+/* Motyw jasny (ciemny jest domyślną paletą; przełącznik: paker-theme.js) */
+:root[data-theme="light"]{--bg:#f1f4fa;--panel:#ffffff;--panel2:#eef2f9;--line:#d3dbea;--txt:#18202f;--mut:#58657f;--acc:#1f7ae0;--ok:#16a06a;--warn:#b97a0a;--bad:#d03a4f}
+:root[data-theme="light"] .btn.pri,:root[data-theme="light"] .chip.on{color:#fff}
+:root[data-theme="light"] .preview{background:conic-gradient(#e6ebf5 25%,#f6f8fc 0 50%,#e6ebf5 0 75%,#f6f8fc 0) 0 0/16px 16px}
+:root[data-theme="light"] .drop.over{background:#e3eefc}
+:root[data-theme="light"] .hist li{border-bottom-color:#e3e8f2}
+:root[data-theme="light"] .toast{background:#fff;box-shadow:0 6px 24px #0003}
