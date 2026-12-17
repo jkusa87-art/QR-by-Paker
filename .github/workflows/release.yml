@@ -62,6 +62,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: Wersja z tagu wydania
+        shell: bash
+        working-directory: desktop
+        run: |
+          V="${TAG#v}"
+          case "$V" in [0-9]*) npm version "$V" --no-git-tag-version --allow-same-version ;; esac
+          node -p "'Wersja: ' + require('./package.json').version"
       - name: Testy
         run: node tests/test.js
       - name: Build AppImage
@@ -85,6 +92,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: Wersja z tagu wydania
+        shell: bash
+        working-directory: desktop
+        run: |
+          V="${TAG#v}"
+          case "$V" in [0-9]*) npm version "$V" --no-git-tag-version --allow-same-version ;; esac
+          node -p "'Wersja: ' + require('./package.json').version"
       - name: Build app folder
         working-directory: desktop
         run: |
