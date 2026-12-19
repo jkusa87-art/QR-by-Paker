@@ -9,6 +9,10 @@
   const APP_NAMES = {"pl": "QR Skaner i Generator by Paker", "en": "QR Scanner and Generator by Paker", "de": "QR-Scanner und -Generator by Paker", "fr": "Scanner et générateur QR by Paker", "es": "Escáner y generador QR by Paker", "it": "Scanner e generatore QR by Paker", "pt": "Leitor e gerador de QR by Paker", "nl": "QR-scanner en -generator by Paker", "cs": "Skener a generátor QR by Paker", "sk": "Skener a generátor QR by Paker", "uk": "Сканер і генератор QR by Paker", "ru": "Сканер и генератор QR by Paker", "tr": "QR Tarayıcı ve Oluşturucu by Paker", "zh": "二维码扫描与生成 by Paker"};
   const CODES = ["en", "de", "fr", "es", "it", "pt", "nl", "cs", "sk", "uk", "ru", "tr", "zh"];
   const D = {
+    "Zapisuj historię (bez kodów Wi-Fi)": ["Save history (excluding Wi-Fi codes)", "Verlauf speichern (ohne WLAN-Codes)", "Enregistrer l’historique (hors codes Wi-Fi)", "Guardar historial (sin códigos Wi-Fi)", "Salva cronologia (senza codici Wi-Fi)", "Guardar histórico (sem códigos Wi-Fi)", "Geschiedenis opslaan (zonder wifi-codes)", "Ukládat historii (bez kódů Wi-Fi)", "Ukladať históriu (bez kódov Wi-Fi)", "Зберігати історію (без кодів Wi-Fi)", "Сохранять историю (без кодов Wi-Fi)", "Geçmişi kaydet (Wi-Fi kodları hariç)", "保存历史记录（不含 Wi-Fi 码）"],
+    "Niebezpieczny lub nieobsługiwany adres. Możesz skopiować treść.": ["Unsafe or unsupported address. You may copy the contents."],
+    "Uwaga: kod może prowadzić do oszustwa. Sprawdź pełny adres przed otwarciem:": ["Warning: this code could lead to a scam. Check the full destination before opening:", "Achtung: Betrugsgefahr. Prüfen Sie vor dem Öffnen das vollständige Ziel:", "Attention : risque de fraude. Vérifiez la destination complète avant ouverture :", "Advertencia: posible fraude. Comprueba el destino completo antes de abrir:", "Attenzione: possibile truffa. Controlla la destinazione completa prima di aprire:", "Atenção: possível fraude. Verifique o destino completo antes de abrir:", "Waarschuwing: mogelijke fraude. Controleer het volledige adres vóór openen:", "Pozor: riziko podvodu. Před otevřením zkontrolujte celou adresu:", "Pozor: riziko podvodu. Pred otvorením skontrolujte celú adresu:", "Увага: можливе шахрайство. Перевірте повну адресу перед відкриттям:", "Внимание: возможное мошенничество. Проверьте полный адрес перед открытием:", "Uyarı: dolandırıcılık riski. Açmadan önce tam adresi kontrol edin:", "警告：可能存在诈骗。打开前请检查完整地址："],
+    "Podgląd nie przeszedł próbnego odczytu. Zmień wygląd przed eksportem.": ["The preview failed a test scan. Adjust its appearance before exporting."],
     "zeskanuje i zrobi każdy kod": ["scans and makes every code", "scannt und erstellt jeden Code", "scanne et crée tous les codes", "escanea y crea cualquier código", "scansiona e crea ogni codice", "lê e cria qualquer código", "scant en maakt elke code", "naskenuje a vytvoří každý kód", "naskenuje a vytvorí každý kód", "зчитає та створить будь-який код", "считает и создаст любой код", "her kodu tarar ve oluşturur", "扫描并生成任何二维码"],
     "Skanuj": ["Scan", "Scannen", "Scanner", "Escanear", "Scansiona", "Ler", "Scannen", "Skenovat", "Skenovať", "Сканувати", "Сканировать", "Tara", "扫描"],
     "Generuj": ["Create", "Erstellen", "Créer", "Crear", "Crea", "Criar", "Maken", "Vytvořit", "Vytvoriť", "Створити", "Создать", "Oluştur", "生成"],
@@ -150,7 +154,7 @@
   function translator(lang) {
     const i = CODES.indexOf(lang);
     return function (key, vars) {
-      let s = i < 0 || !D[key] ? key : D[key][i];
+      let s = i < 0 || !D[key] ? key : (D[key][i] || D[key][0] || key);
       if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
       return s;
     };

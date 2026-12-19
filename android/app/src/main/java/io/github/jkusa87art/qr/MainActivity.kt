@@ -2,6 +2,9 @@ package io.github.jkusa87art.qr
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.webkit.JsResult
+import android.webkit.WebSettings
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -44,8 +47,12 @@ class MainActivity : Activity() {
         const val REQ_CAM = 11
         const val REQ_FILE = 12
         const val HOST = "appassets.androidplatform.net"
-        val OK_SCHEME = Regex("^(https?|mailto|tel|sms|geo):", RegexOption.IGNORE_CASE)
+        const val APP_URL = "https://$HOST/assets/index.html"
+        const val MAX_BASE64 = 45 * 1024 * 1024
     }
+
+    private fun localOrigin(u: Uri) = u.scheme == "https" && u.host == HOST && u.userInfo == null && (u.port == -1 || u.port == 443)
+    private fun cameraRequest(r: PermissionRequest) = localOrigin(r.origin) && r.resources.contentEquals(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,23 +73,25 @@ class MainActivity : Activity() {
         s.mediaPlaybackRequiresUserGesture = false
         s.allowFileAccess = false
         s.allowContentAccess = false
+        s.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
 
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                loader.shouldInterceptRequest(request.url)
+                if (localOrigin(request.url) && request.url.path?.startsWith("/assets/") == true) loader.shouldInterceptRequest(request.url) else WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", emptyMap(), null)
 
             // wszystko spoza aplikacji blokujemy (linki otwiera most openUrl)
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                request.url.host != HOST
+                request.url.toString() != APP_URL
         }
 
         web.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
-                    if (request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
+                    if (cameraRequest(request) && web.url == APP_URL) {
                         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                             request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
                         } else {
+                            pendingPerm?.deny()
                             pendingPerm = request
                             requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAM)
                         }
@@ -90,6 +99,18 @@ class MainActivity : Activity() {
                         request.deny()
                     }
                 }
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                if (pendingPerm == request) pendingPerm = null
+            }
+            override fun onJsConfirm(view: WebView, url: String, message: String, result: JsResult): Boolean {
+                if (url != APP_URL) { result.cancel(); return true }
+                AlertDialog.Builder(this@MainActivity).setMessage(message)
+                    .setPositiveButton(android.R.string.ok) { _, _ -> result.confirm() }
+                    .setNegativeButton(android.R.string.cancel) { _, _ -> result.cancel() }
+                    .setOnCancelListener { result.cancel() }.show()
+                return true
             }
 
             override fun onShowFileChooser(
@@ -108,7 +129,7 @@ class MainActivity : Activity() {
         }
 
         web.addJavascriptInterface(Bridge(), "PakerAndroid")
-        if (savedInstanceState == null) web.loadUrl("https://$HOST/assets/index.html") else web.restoreState(savedInstanceState)
+        web.loadUrl(APP_URL)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -122,7 +143,7 @@ class MainActivity : Activity() {
             val r = pendingPerm
             pendingPerm = null
             if (r != null) {
-                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                if (cameraRequest(r) && web.url == APP_URL && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     r.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
                 } else {
                     r.deny()
@@ -141,7 +162,16 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onPause() {
+        web.evaluateJavascript("window.stopPakerCamera && window.stopPakerCamera()", null)
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        pendingPerm?.deny()
+        pendingPerm = null
+        fileCb?.onReceiveValue(null)
+        fileCb = null
         web.removeJavascriptInterface("PakerAndroid")
         web.destroy()
         super.onDestroy()
@@ -151,13 +181,20 @@ class MainActivity : Activity() {
 
     private fun toast(msg: String) = runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show() }
 
-    private fun safeName(n: String) = n.replace(Regex("[^\\w.\\- ]"), "_").ifEmpty { "kod-qr.png" }
+    private fun validExport(name: String, mime: String, b64: String): ByteArray {
+        require(b64.length <= MAX_BASE64)
+        require(Regex("kod-qr-(text|url|wifi|email|tel|sms|vcard|geo)\\.(png|svg)").matches(name))
+        require((mime == "image/png" && name.endsWith(".png")) || (mime == "image/svg+xml" && name.endsWith(".svg")))
+        val bytes = Base64.decode(b64, Base64.DEFAULT)
+        require(bytes.size <= 32 * 1024 * 1024)
+        return bytes
+    }
 
     private fun shareBytes(bytes: ByteArray, name: String, mime: String) {
         val dir = File(cacheDir, "share")
         dir.mkdirs()
-        dir.listFiles()?.forEach { it.delete() }
-        val f = File(dir, name)
+        dir.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 86400000 }?.forEach { it.delete() }
+        val f = File(dir, java.util.UUID.randomUUID().toString() + "-" + name)
         f.writeBytes(bytes)
         val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
         val i = Intent(Intent.ACTION_SEND).apply {
@@ -174,19 +211,22 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun saveFile(b64: String, name: String, mime: String): Boolean {
             return try {
-                val bytes = Base64.decode(b64, Base64.DEFAULT)
-                val safe = safeName(name)
+                val bytes = validExport(name, mime, b64)
+                val safe = name
                 if (Build.VERSION.SDK_INT >= 29) {
                     val v = ContentValues().apply {
                         put(MediaStore.MediaColumns.DISPLAY_NAME, safe)
                         put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                        put(MediaStore.MediaColumns.IS_PENDING, 1)
                         put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/QR by Paker")
                     }
                     val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)
                     if (uri == null) { toast(tr(R.string.save_failed)); return false }
-                    val out = contentResolver.openOutputStream(uri)
-                    if (out == null) { toast(tr(R.string.save_failed)); return false }
-                    out.use { it.write(bytes) }
+                    try {
+                        val out = contentResolver.openOutputStream(uri) ?: error("No output stream")
+                        out.use { it.write(bytes) }
+                        contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+                    } catch (e: Exception) { contentResolver.delete(uri, null, null); throw e }
                     toast(tr(R.string.saved))
                 } else {
                     // Android 7–9: bez uprawnień do pamięci – pokazujemy menu udostępniania (można zapisać na dysku)
@@ -202,7 +242,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun shareFile(b64: String, name: String, mime: String) {
             try {
-                shareBytes(Base64.decode(b64, Base64.DEFAULT), safeName(name), mime)
+                shareBytes(validExport(name, mime, b64), name, mime)
             } catch (e: Exception) {
                 toast(tr(R.string.share_failed))
             }
@@ -210,10 +250,17 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun openUrl(url: String) {
-            if (!OK_SCHEME.containsMatchIn(url)) return
+            if (url.length > 8192 || url.any { it.isWhitespace() || it.isISOControl() || it == '\\' }) return
+            val uri = Uri.parse(url)
+            val action = when(uri.scheme?.lowercase(Locale.ROOT)) {
+                "http", "https" -> if (!uri.host.isNullOrEmpty() && uri.userInfo == null) Intent.ACTION_VIEW else return
+                "tel" -> if (Regex("\\+?[0-9][0-9().-]{0,39}").matches(uri.schemeSpecificPart)) Intent.ACTION_DIAL else return
+                "mailto", "sms" -> Intent.ACTION_SENDTO
+                else -> return
+            }
             runOnUiThread {
                 try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    startActivity(Intent(action, uri))
                 } catch (e: ActivityNotFoundException) {
                     toast(tr(R.string.no_app))
                 }
