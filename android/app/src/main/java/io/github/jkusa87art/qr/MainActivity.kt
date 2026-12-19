@@ -30,11 +30,14 @@ import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
 import java.io.File
 import java.util.Locale
+import org.json.JSONObject
 
 /** QR by Paker — zeskanuje i zrobi każdy kod. Interfejs to wspólny kod z folderu shared/ (WebView). */
 class MainActivity : Activity() {
 
     private lateinit var web: WebView
+    private lateinit var assistantSpeech: AssistantSpeech
+    private var foreground = false
     // napisy w języku wybranym w interfejsie (do tego czasu: systemowym)
     private var texts: Context? = null
     private var pendingPerm: PermissionRequest? = null
@@ -43,6 +46,7 @@ class MainActivity : Activity() {
     private companion object {
         const val REQ_CAM = 11
         const val REQ_FILE = 12
+        const val REQ_ASSISTANT_MIC = 13
         const val HOST = "appassets.androidplatform.net"
         val OK_SCHEME = Regex("^(https?|mailto|tel|sms|geo):", RegexOption.IGNORE_CASE)
     }
@@ -55,6 +59,14 @@ class MainActivity : Activity() {
         web = WebView(this)
         web.setBackgroundColor(Color.parseColor("#0F1420"))
         setContentView(web)
+        assistantSpeech = AssistantSpeech(this, {
+            foreground && !isFinishing && !isDestroyed && web.url == "https://$HOST/assets/index.html"
+        }, { id, event, value ->
+            if (!isDestroyed && web.url == "https://$HOST/assets/index.html") {
+                val args = listOf(id,event,value).joinToString(",") { JSONObject.quote(it) }
+                web.evaluateJavascript("if(window.PakerAssistantSpeechEvent)window.PakerAssistantSpeechEvent($args);",null)
+            }
+        }, REQ_ASSISTANT_MIC)
 
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
@@ -141,7 +153,11 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onResume() { super.onResume(); foreground = true }
+    override fun onPause() { foreground = false; assistantSpeech.stopAll(); super.onPause() }
+
     override fun onDestroy() {
+        assistantSpeech.stopAll()
         web.removeJavascriptInterface("PakerAndroid")
         web.destroy()
         super.onDestroy()
@@ -171,6 +187,15 @@ class MainActivity : Activity() {
 
     /** Most JS → Android (wywoływany z app.js jako window.PakerAndroid). */
     inner class Bridge {
+        @JavascriptInterface
+        fun assistantListen(id: String, lang: String) = runOnUiThread { assistantSpeech.listen(id,lang) }
+
+        @JavascriptInterface
+        fun assistantSpeak(id: String, lang: String, text: String) = runOnUiThread { assistantSpeech.speak(id,lang,text) }
+
+        @JavascriptInterface
+        fun assistantStop(id: String) = runOnUiThread { assistantSpeech.stop(id) }
+
         @JavascriptInterface
         fun saveFile(b64: String, name: String, mime: String): Boolean {
             return try {
