@@ -17,6 +17,18 @@
     return 'https://' + u.replace(/^\/+/, '');
   }
 
+  // Allow only explicit, well-formed destinations. Unknown schemes remain copyable text.
+  function safeExternalUrl(value) {
+    if (typeof value !== 'string' || value.length > 8192 || /[\s\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\\]/u.test(value)) return null;
+    let u;
+    try { u = new URL(value); } catch { return null; }
+    if (/^https?:\/\//i.test(value) && ['http:', 'https:'].includes(u.protocol) && u.hostname && !u.username && !u.password) return u.href;
+    if (u.protocol === 'tel:' && /^\+?[0-9][0-9().-]{0,39}$/.test(u.pathname) && !u.search && !u.hash) return u.href;
+    if (u.protocol === 'sms:' && /^\+?[0-9][0-9().-]{0,39}$/.test(u.pathname) && !u.hash && [...u.searchParams.keys()].every(k => k === 'body')) return u.href;
+    if (u.protocol === 'mailto:' && /^[^?&#@%]+@[^?&#@%]+$/.test(u.pathname) && !u.hash && [...u.searchParams.keys()].every(k => ['subject', 'body'].includes(k)) && !/[\r\n]/.test(u.searchParams.get('subject') || '')) return u.href;
+    return null;
+  }
+
   const TYPES = {
     text: { label: 'Tekst', build: (f) => f.text || '' },
     url: { label: 'Link', build: (f) => normUrl(f.url) },
@@ -56,7 +68,8 @@
     geo: {
       label: 'Lokalizacja',
       build: (f) => {
-        const la = parseFloat(String(f.lat || '').replace(',', '.')), lo = parseFloat(String(f.lon || '').replace(',', '.'));
+        const coord = (v) => /^-?\d+(?:[.,]\d+)?$/.test(String(v ?? '').trim()) ? Number(String(v).replace(',', '.')) : NaN;
+        const la = coord(f.lat), lo = coord(f.lon);
         if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return '';
         return 'geo:' + la + ',' + lo;
       },
@@ -85,7 +98,7 @@
       // pola rozdzielone nieescapowanym „;”, klucz od wartości nieescapowanym „:”
       for (const part of splitRaw(body, ';')) {
         const i = part.indexOf(':'); if (i < 0) continue;
-        const k = part.slice(0, i).toUpperCase(), v = unesc(part.slice(i + 1));
+        const k = part.slice(0, i).toUpperCase(), v = part.slice(i + 1).replace(/\\(.)/g, '$1');
         if (k === 'S') f.ssid = v; else if (k === 'P') f.pass = v; else if (k === 'T') f.sec = v || 'nopass'; else if (k === 'H') f.hidden = /^true$/i.test(v);
       }
       return { kind: 'wifi', label: 'Sieć Wi-Fi', fields: f };
@@ -97,7 +110,7 @@
     }
     if ((m = /^tel:(.+)$/i.exec(t.trim()))) return { kind: 'tel', label: 'Telefon', fields: { tel: m[1] } };
     if ((m = /^(?:SMSTO|SMS):([^:?]+)[:?]?(?:body=)?([\s\S]*)$/i.exec(t.trim()))) return { kind: 'sms', label: 'SMS', fields: { tel: m[1], msg: m[2] } };
-    if ((m = /^geo:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/i.exec(t.trim()))) return { kind: 'geo', label: 'Lokalizacja', fields: { lat: m[1], lon: m[2] } };
+    if ((m = /^geo:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/i.exec(t.trim())) && Math.abs(Number(m[1])) <= 90 && Math.abs(Number(m[2])) <= 180) return { kind: 'geo', label: 'Lokalizacja', fields: { lat: m[1], lon: m[2] } };
     if (/^BEGIN:VCARD/i.test(t)) {
       const f = {};
       t.split(/\r?\n/).forEach((l) => {
@@ -119,7 +132,7 @@
     out.push(cur);
     return out;
   }
-  function unesc(s) { return String(s).replace(/\\(.)/g, '$1').replace(/\\n/gi, '\n'); }
+  function unesc(s) { return String(s).replace(/\\(.)/g, (_, c) => /n/i.test(c) ? '\n' : c); }
 
   /* ---------- macierz QR ---------- */
   const ECC = ['L', 'M', 'Q', 'H'];
@@ -168,6 +181,13 @@
   }
 
   function toSVG(m, opt) {
+    // All interpolated SVG attributes are constrained; only embedded PNG logos.
+    const color = (v, fallback) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : fallback;
+    const num = (v, min, max, fallback) => Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+    opt = { ...opt, fg: color(opt.fg, '#000000'), bg: color(opt.bg, '#ffffff'),
+      px: num(opt.px, 1, 4096, 512), margin: num(opt.margin, 0, 8, 4),
+      gap: num(opt.gap, 0, .2, 0), dr: num(opt.dr, 0, .3, .3), fr: num(opt.fr, 0, .5, 0),
+      logo: typeof opt.logo === 'string' && opt.logo.length <= 4000000 && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(opt.logo) ? opt.logo : null };
     const sh = shapes(m, opt);
     const fg = opt.fg || '#000000', bg = opt.bg || '#ffffff';
     const lb = opt.logo ? logoBox(m, opt) : null;
@@ -234,5 +254,5 @@
   /* Maks. liczba bajtów (UTF-8) dla ECC — ok. wartości wersji 40 */
   const CAPACITY = { L: 2953, M: 2331, Q: 1663, H: 1273 };
 
-  return { TYPES, build, parse, normUrl, matrix, shapes, logoBox, toSVG, draw, toRGBA, contrast, ECC, CAPACITY, inFinder };
+  return { TYPES, build, parse, normUrl, safeExternalUrl, matrix, shapes, logoBox, toSVG, draw, toRGBA, contrast, ECC, CAPACITY, inFinder };
 });
