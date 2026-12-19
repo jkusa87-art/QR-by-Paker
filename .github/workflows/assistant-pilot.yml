@@ -1,0 +1,34 @@
+name: Assistant pilot checks
+on:
+  push:
+    branches: ['feature/paker-assistant-pilot']
+  pull_request:
+    paths:
+      - 'shared/assistant-*.js'
+      - 'shared/qr-assistant.js'
+      - 'android/app/src/main/**'
+      - 'tests/assistant*.js'
+permissions:
+  contents: read
+jobs:
+  web-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tests/test.js
+      - run: node --test tests/assistant.test.js tests/assistant-speech.test.js
+      - name: Chromium UI smoke test
+        run: CHROMIUM="$(command -v google-chrome || command -v chromium)" node tests/assistant-browser.test.js
+  android-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: gradle -p android assembleDebug --no-daemon
