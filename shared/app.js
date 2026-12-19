@@ -51,7 +51,7 @@
       </div></section>
       <section class="card"><h2>${T('Wynik')}</h2><div class="pad" id="resBox"><div class="empty" style="padding:18px">${T('Tu pojawi się zawartość odczytanego kodu.')}</div></div></section>
       <section class="card"><h2>${T('Historia skanów')} <span class="sp"></span><button class="btn sm danger" id="histClr">${T('Wyczyść')}</button></h2>
-        <ul class="hist" id="hist"></ul><div class="note" id="histNote">${T('Historia jest tylko na tym urządzeniu. Nic nie jest wysyłane.')}</div></section>
+        <label class="chk" style="padding:8px 12px"><input type="checkbox" id="histEnable"> ${T('Zapisuj historię (bez kodów Wi-Fi)')}</label><ul class="hist" id="hist"></ul><div class="note" id="histNote">${T('Historia jest tylko na tym urządzeniu. Nic nie jest wysyłane.')}</div></section>
     </div>
   </div>
 
@@ -123,9 +123,11 @@
     try { await navigator.share({ files: [f], title: T('Kod QR') }); } catch (e) { /* anulowano */ }
   }
   function openLink(u) {
-    if (!/^(https?:|mailto:|tel:|sms:|geo:)/i.test(u)) return;
-    if (android) { window.PakerAndroid.openUrl(u); return; }
-    window.open(u, '_blank', 'noopener');
+    const safe = Q.safeExternalUrl(u);
+    if (!safe) { toast(T('Niebezpieczny lub nieobsługiwany adres. Możesz skopiować treść.')); return; }
+    if (!window.confirm(T('Uwaga: kod może prowadzić do oszustwa. Sprawdź pełny adres przed otwarciem:') + '\n\n' + safe)) return;
+    if (android) { window.PakerAndroid.openUrl(safe); return; }
+    window.open(safe, '_blank', 'noopener,noreferrer');
   }
 
   function showTab(which) {
@@ -190,8 +192,13 @@
     return found;
   }
   async function bitmapFrom(blob) {
-    if (window.createImageBitmap) { try { return await createImageBitmap(blob); } catch (e) { /* spróbuj <img> */ } }
-    return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img')); i.src = URL.createObjectURL(blob); });
+    if (!blob || blob.size > 20 * 1024 * 1024) throw new Error('size');
+    const u = URL.createObjectURL(blob);
+    try {
+      const i = await new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = u; });
+      if (!i.naturalWidth || !i.naturalHeight || i.naturalWidth * i.naturalHeight > 40000000) throw new Error('dimensions');
+      return i;
+    } finally { URL.revokeObjectURL(u); }
   }
 
   /* ---- wynik ---- */
@@ -232,8 +239,9 @@
   }
 
   /* ---- historia ---- */
-  function hist() { return store.get('hist', []); }
+  function hist() { const h = store.get('hist', []); return Array.isArray(h) ? h.filter(x => x && typeof x.text === 'string' && Q.parse(x.text).kind !== 'wifi') : []; }
   function pushHist(text) {
+    if (!$('#histEnable').checked || Q.parse(text).kind === 'wifi') return;
     let h = hist().filter((x) => x.text !== text); h.unshift({ text, ts: Date.now() }); store.set('hist', h.slice(0, 40)); renderHist();
   }
   function renderHist() {
@@ -248,6 +256,10 @@
       ul.appendChild(li);
     });
   }
+  // Remove legacy Wi-Fi passwords; opt in for future history.
+  store.set('hist', hist());
+  $('#histEnable').checked = store.get('historyEnabled', false) === true;
+  $('#histEnable').onchange = () => { store.set('historyEnabled', $('#histEnable').checked); };
   $('#histClr').onclick = () => { store.set('hist', []); renderHist(); };
 
   function onFound(items, source) {
@@ -264,18 +276,26 @@
       const cur = stream && stream.getVideoTracks()[0] && stream.getVideoTracks()[0].getSettings().deviceId; if (cur) sel.value = cur;
     } catch (e) { /* nic */ }
   }
+  let camGeneration = 0, pendingCamera = false;
   async function startCam(deviceId) {
     showErr($('#camErr'), '');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showErr($('#camErr'), T('Ta przeglądarka nie udostępnia kamery (wymagane połączenie szyfrowane https). Użyj skanowania ze zdjęcia.')); return; }
     stopCam();
+    const generation = camGeneration; pendingCamera = true;
+    $('#camBtn').textContent = T('Wyłącz kamerę');
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: deviceId ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+      const next = await navigator.mediaDevices.getUserMedia({ audio: false, video: deviceId ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+      if (generation !== camGeneration || document.hidden) { next.getTracks().forEach(t => t.stop()); return; }
+      stream = next; pendingCamera = false;
     } catch (e) {
+      if (generation !== camGeneration) return;
+      stopCam();
       const n = e && e.name;
       showErr($('#camErr'), n === 'NotAllowedError' || n === 'SecurityError' ? T('Brak zgody na użycie kamery. Zezwól na dostęp w ustawieniach i spróbuj ponownie.') : n === 'NotFoundError' || n === 'OverconstrainedError' ? T('Nie znaleziono kamery.') : n === 'NotReadableError' ? T('Kamera jest zajęta przez inną aplikację.') : T('Nie udało się uruchomić kamery.'));
       return;
     }
     vid.srcObject = stream; await vid.play().catch(() => {});
+    if (generation !== camGeneration || !stream) return;
     $('#vph').hidden = true; $('#camBtn').textContent = T('Wyłącz kamerę');
     if (!$('.beam')) { const b = document.createElement('div'); b.className = 'beam'; $('#vwrap').appendChild(b); }
     const tr = stream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
@@ -283,6 +303,7 @@
     listCams(); loop = requestAnimationFrame(tick);
   }
   function stopCam() {
+    camGeneration++; pendingCamera = false;
     cancelAnimationFrame(loop); loop = 0;
     if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
     vid.srcObject = null; $('#vph').hidden = false; $('#camBtn').textContent = T('Włącz kamerę'); $('#torch').hidden = true;
@@ -300,15 +321,17 @@
     c.closePath(); c.fill(); c.stroke();
     setTimeout(() => c.clearRect(0, 0, ovl.width, ovl.height), 700);
   }
+  let scanning = false;
   async function tick(ts) {
     if (!stream) return;
     loop = requestAnimationFrame(tick);
-    if (ts - lastScan < 120 || vid.readyState < 2 || !vid.videoWidth) return;
-    lastScan = ts;
+    if (scanning || ts - lastScan < 120 || vid.readyState < 2 || !vid.videoWidth) return;
+    lastScan = ts; scanning = true; const generation = camGeneration;
     try {
       let hit = null;
       if (detector) {
         const r = await detector.detect(vid);
+        if (generation !== camGeneration) return;
         if (r.length) hit = { text: r[0].rawValue, fmt: r[0].format, pts: r[0].cornerPoints };
       }
       if (!hit) {
@@ -323,16 +346,19 @@
         if (hit.text !== lastText || Date.now() - lastAt > 4000) { lastText = hit.text; lastAt = Date.now(); onFound([{ text: hit.text, fmt: hit.fmt }], T('z kamery')); }
         else lastAt = Date.now();
       }
-    } catch (e) { /* pojedyncza klatka – pomijamy */ }
+    } catch (e) { /* pojedyncza klatka – pomijamy */ } finally { scanning = false; }
   }
-  $('#camBtn').onclick = () => (stream ? stopCam() : startCam());
+  $('#camBtn').onclick = () => (stream || pendingCamera ? stopCam() : startCam());
   $('#cams').onchange = (e) => startCam(e.target.value);
   $('#torch').onclick = async () => {
     const tr = stream && stream.getVideoTracks()[0]; if (!tr) return;
     const on = $('#torch').dataset.on !== '1';
     try { await tr.applyConstraints({ advanced: [{ torch: on }] }); $('#torch').dataset.on = on ? '1' : ''; $('#torch').classList.toggle('on', on); } catch (e) { toast(T('Latarka niedostępna')); }
   };
-  document.addEventListener('visibilitychange', () => { if (document.hidden && stream) stopCam(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopCam(); });
+
+  window.addEventListener('pagehide', stopCam);
+  window.stopPakerCamera = stopCam;
 
   /* ---- z obrazu ---- */
   async function scanBlob(blob, source) {
@@ -407,7 +433,7 @@
   function syncWifi() { const p = $('#f_pass'); if (p) { const none = (g.fields.wifi.sec === 'nopass'); p.disabled = none; p.closest('.fld').style.opacity = none ? 0.4 : 1; } }
 
   let timer;
-  function schedule() { clearTimeout(timer); timer = setTimeout(renderGen, 120); }
+  function schedule() { clearTimeout(timer); ['savePng', 'saveSvg', 'copyImg', 'shareImg', 'print'].forEach(id => { const b = $('#' + id); if (b) b.disabled = true; }); timer = setTimeout(renderGen, 120); }
 
   function readOpts() {
     const o = g.opt;
@@ -456,8 +482,11 @@
     if (!opt.transparent && opt.fg !== opt.bg && lumGt(opt.fg, opt.bg)) w.push(T('Kod jaśniejszy od tła (odwrócony) – wiele czytników go nie odczyta.'));
     if (c < 4) w.push(T('Za mały kontrast kodu i tła – kod może się źle skanować.'));
     if (opt.transparent) w.push(T('Przezroczyste tło: na ciemnym tle kod może być nieczytelny.'));
-    if (opt.margin < 2) w.push(T('Zbyt mały margines – zalecane co najmniej 4 pola.'));
+    if (opt.margin < 4) w.push(T('Zbyt mały margines – zalecane co najmniej 4 pola.'));
     if (m.n > 61 && px < 1024) w.push(T('Dużo danych – zapisz kod w większym rozmiarze.'));
+    const pixels = cv.getContext('2d').getImageData(0, 0, preview, preview);
+    const decoded = jsQR(pixels.data, preview, preview, { inversionAttempts: 'attemptBoth' });
+    if (!decoded || decoded.data !== text) w.push(T('Podgląd nie przeszedł próbnego odczytu. Zmień wygląd przed eksportem.'));
     if (w.length) { $('#gWarn').hidden = false; $('#gWarn').textContent = w.join(' '); }
     setBtn(true);
   }
