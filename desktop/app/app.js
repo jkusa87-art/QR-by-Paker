@@ -51,7 +51,7 @@
       </div></section>
       <section class="card"><h2>${T('Wynik')}</h2><div class="pad" id="resBox"><div class="empty" style="padding:18px">${T('Tu pojawi się zawartość odczytanego kodu.')}</div></div></section>
       <section class="card"><h2>${T('Historia skanów')} <span class="sp"></span><button class="btn sm danger" id="histClr">${T('Wyczyść')}</button></h2>
-        <ul class="hist" id="hist"></ul><div class="note" id="histNote">${T('Historia jest tylko na tym urządzeniu. Nic nie jest wysyłane.')}</div></section>
+        <label class="chk" style="padding:8px 12px"><input type="checkbox" id="histEnable"> ${T('Zapisuj historię (bez kodów Wi-Fi)')}</label><ul class="hist" id="hist"></ul><div class="note" id="histNote">${T('Historia jest tylko na tym urządzeniu. Nic nie jest wysyłane.')}</div></section>
     </div>
   </div>
 
@@ -123,9 +123,11 @@
     try { await navigator.share({ files: [f], title: T('Kod QR') }); } catch (e) { /* anulowano */ }
   }
   function openLink(u) {
-    if (!/^(https?:|mailto:|tel:|sms:|geo:)/i.test(u)) return;
-    if (android) { window.PakerAndroid.openUrl(u); return; }
-    window.open(u, '_blank', 'noopener');
+    const safe = Q.safeExternalUrl(u);
+    if (!safe) { toast(T('Niebezpieczny lub nieobsługiwany adres. Możesz skopiować treść.')); return; }
+    if (!window.confirm(T('Uwaga: kod może prowadzić do oszustwa. Sprawdź pełny adres przed otwarciem:') + '\n\n' + safe)) return;
+    if (android) { window.PakerAndroid.openUrl(safe); return; }
+    window.open(safe, '_blank', 'noopener,noreferrer');
   }
 
   function showTab(which) {
@@ -190,8 +192,13 @@
     return found;
   }
   async function bitmapFrom(blob) {
-    if (window.createImageBitmap) { try { return await createImageBitmap(blob); } catch (e) { /* spróbuj <img> */ } }
-    return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('img')); i.src = URL.createObjectURL(blob); });
+    if (!blob || blob.size > 20 * 1024 * 1024) throw new Error('size');
+    const u = URL.createObjectURL(blob);
+    try {
+      const i = await new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = u; });
+      if (!i.naturalWidth || !i.naturalHeight || i.naturalWidth * i.naturalHeight > 40000000) throw new Error('dimensions');
+      return i;
+    } finally { URL.revokeObjectURL(u); }
   }
 
   /* ---- wynik ---- */
@@ -218,289 +225,199 @@
       else if (p.kind === 'geo') { body = kvRows([[T('Szerokość'), f.lat], [T('Długość'), f.lon]]); acts = '<button class="btn sm pri" data-a="map">' + T('Pokaż na mapie') + '</button>'; }
       else if (p.kind === 'vcard') { body = kvRows([[T('Nazwa'), f.name], [T('Firma'), f.org], [T('Telefon'), f.tel], [T('E-mail'), f.email], [T('Strona'), f.url]]); }
       else body = '<div class="tx">' + esc(it.text) + '</div>';
-      el.innerHTML = `<div class="hd"><span class="tag s3">${esc(T(KIND_PL[p.kind] || 'Tekst'))}</span>${it.fmt && it.fmt !== 'qr_code' ? '<span class="tag s1">' + esc(it.fmt.replace('_', ' ')) + '</span>' : ''}<span class="sp" style="flex:1"></span>${source ? '<small style="color:var(--mut)">' + esc(source) + '</small>' : ''}</div>${body}<div class="ac"><button class="btn sm" data-a="copy">${T('Kopiuj całość')}</button>${acts}${it.fmt && it.fmt !== 'qr_code' ? '' : '<button class="btn sm" data-a="gen">' + T('Użyj w generatorze') + '</button>'}</div>`;
-      el.querySelector('.ac').addEventListener('click', (e) => {
-        const a = e.target.dataset.a; if (!a) return;
-        if (a === 'copy') copyText(it.text);
-        else if (a === 'pass') copyText(f.pass); else if (a === 'ssid') copyText(f.ssid);
-        else if (a === 'open') openLink(p.kind === 'url' ? f.url : p.kind === 'sms' ? 'sms:' + f.tel + '?body=' + encodeURIComponent(f.msg || '') : it.text);
-        else if (a === 'map') openLink('https://www.openstreetmap.org/?mlat=' + encodeURIComponent(f.lat) + '&mlon=' + encodeURIComponent(f.lon) + '#map=16/' + encodeURIComponent(f.lat) + '/' + encodeURIComponent(f.lon));
-        else if (a === 'gen') { loadIntoGenerator(it.text); }
-      });
-      box.appendChild(el);
-    });
-  }
+      el.innerHTML = `<div class="hd"><span class="tag s3">${esc(T(KIND_PL[p.kind] || 'Tekst'))}</span>${it.fmt && it.fmt !== 'qr_code' ? '<span class="tag s1">' + esc(it.fmt.replace('_', ' ')) + '</span>' : ''}<span class="sp" style="flex:1"></span>${source ? '<small style="color:var(--mut)">' + esc(source) + '</small>' : ''}</div>${body}<div class="ac"><button class="btn sm" data-a="copy">${T('Kopiuj całość')}</button>${acts}${it.fmt && it.fmt !== 'qr_code' ? '' : '<button class="bt…43601 tokens truncated…
+        L.push('END:VCARD');
+        return L.join('\r\n');
+      },
+    },
+    geo: {
+      label: 'Lokalizacja',
+      build: (f) => {
+        const coord = (v) => /^-?\d+(?:[.,]\d+)?$/.test(String(v ?? '').trim()) ? Number(String(v).replace(',', '.')) : NaN;
+        const la = coord(f.lat), lo = coord(f.lon);
+        if (!isFinite(la) || !isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return '';
+        return 'geo:' + la + ',' + lo;
+      },
+    },
+  };
+  const build = (type, fields) => (TYPES[type] ? TYPES[type].build(fields || {}) : '');
 
-  /* ---- historia ---- */
-  function hist() { return store.get('hist', []); }
-  function pushHist(text) {
-    let h = hist().filter((x) => x.text !== text); h.unshift({ text, ts: Date.now() }); store.set('hist', h.slice(0, 40)); renderHist();
-  }
-  function renderHist() {
-    const h = hist(), ul = $('#hist');
-    ul.innerHTML = h.length ? '' : '';
-    $('#histNote').textContent = h.length ? T('Historia jest tylko na tym urządzeniu. Nic nie jest wysyłane.') : T('Brak zeskanowanych kodów. Historia jest tylko na tym urządzeniu.');
-    h.forEach((x) => {
-      const p = Q.parse(x.text), li = document.createElement('li'); li.tabIndex = 0;
-      li.innerHTML = `<span class="t">${esc(x.text.replace(/\s+/g, ' '))}</span><span class="k">${esc(KIND_PL[p.kind] ? T(KIND_PL[p.kind]) : '')}</span>`;
-      const go = () => { showResult([{ text: x.text }], T('z historii')); };
-      li.onclick = go; li.onkeydown = (e) => { if (e.key === 'Enter') go(); };
-      ul.appendChild(li);
-    });
-  }
-  $('#histClr').onclick = () => { store.set('hist', []); renderHist(); };
-
-  function onFound(items, source) {
-    if (!items.length) return;
-    showResult(items, source); items.forEach((i) => pushHist(i.text)); beep();
-  }
-
-  /* ---- kamera ---- */
-  async function listCams() {
-    try {
-      const d = (await navigator.mediaDevices.enumerateDevices()).filter((x) => x.kind === 'videoinput');
-      const sel = $('#cams'); sel.innerHTML = d.map((x, i) => `<option value="${esc(x.deviceId)}">${esc(x.label || T('Kamera') + ' ' + (i + 1))}</option>`).join('');
-      sel.hidden = d.length < 2;
-      const cur = stream && stream.getVideoTracks()[0] && stream.getVideoTracks()[0].getSettings().deviceId; if (cur) sel.value = cur;
-    } catch (e) { /* nic */ }
-  }
-  async function startCam(deviceId) {
-    showErr($('#camErr'), '');
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showErr($('#camErr'), T('Ta przeglądarka nie udostępnia kamery (wymagane połączenie szyfrowane https). Użyj skanowania ze zdjęcia.')); return; }
-    stopCam();
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: deviceId ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } } : { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
-    } catch (e) {
-      const n = e && e.name;
-      showErr($('#camErr'), n === 'NotAllowedError' || n === 'SecurityError' ? T('Brak zgody na użycie kamery. Zezwól na dostęp w ustawieniach i spróbuj ponownie.') : n === 'NotFoundError' || n === 'OverconstrainedError' ? T('Nie znaleziono kamery.') : n === 'NotReadableError' ? T('Kamera jest zajęta przez inną aplikację.') : T('Nie udało się uruchomić kamery.'));
-      return;
+  /* ---------- rozpoznawanie treści zeskanowanego kodu ---------- */
+  function splitEsc(s, sep) {
+    const out = []; let cur = '';
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === '\\' && i + 1 < s.length) { cur += s[i + 1]; i++; }
+      else if (s[i] === sep) { out.push(cur); cur = ''; }
+      else cur += s[i];
     }
-    vid.srcObject = stream; await vid.play().catch(() => {});
-    $('#vph').hidden = true; $('#camBtn').textContent = T('Wyłącz kamerę');
-    if (!$('.beam')) { const b = document.createElement('div'); b.className = 'beam'; $('#vwrap').appendChild(b); }
-    const tr = stream.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
-    $('#torch').hidden = !caps.torch; $('#torch').dataset.on = '';
-    listCams(); loop = requestAnimationFrame(tick);
-  }
-  function stopCam() {
-    cancelAnimationFrame(loop); loop = 0;
-    if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
-    vid.srcObject = null; $('#vph').hidden = false; $('#camBtn').textContent = T('Włącz kamerę'); $('#torch').hidden = true;
-    const b = $('.beam'); if (b) b.remove();
-    ovl.getContext('2d').clearRect(0, 0, ovl.width, ovl.height);
-  }
-  function drawBox(pts) {
-    const vw = vid.videoWidth, vh = vid.videoHeight; if (!vw) return;
-    ovl.width = ovl.clientWidth; ovl.height = ovl.clientHeight;
-    // object-fit: cover – przeliczenie współrzędnych
-    const k = Math.max(ovl.width / vw, ovl.height / vh), ox = (ovl.width - vw * k) / 2, oy = (ovl.height - vh * k) / 2;
-    const c = ovl.getContext('2d'); c.clearRect(0, 0, ovl.width, ovl.height);
-    c.lineWidth = 4; c.strokeStyle = '#34c98b'; c.fillStyle = 'rgba(52,201,139,.18)'; c.beginPath();
-    pts.forEach((p, i) => { const x = p.x * k + ox, y = p.y * k + oy; if (i) c.lineTo(x, y); else c.moveTo(x, y); });
-    c.closePath(); c.fill(); c.stroke();
-    setTimeout(() => c.clearRect(0, 0, ovl.width, ovl.height), 700);
-  }
-  async function tick(ts) {
-    if (!stream) return;
-    loop = requestAnimationFrame(tick);
-    if (ts - lastScan < 120 || vid.readyState < 2 || !vid.videoWidth) return;
-    lastScan = ts;
-    try {
-      let hit = null;
-      if (detector) {
-        const r = await detector.detect(vid);
-        if (r.length) hit = { text: r[0].rawValue, fmt: r[0].format, pts: r[0].cornerPoints };
-      }
-      if (!hit) {
-        const k = Math.min(1, 720 / Math.max(vid.videoWidth, vid.videoHeight));
-        sc.width = Math.round(vid.videoWidth * k); sc.height = Math.round(vid.videoHeight * k);
-        sctx.drawImage(vid, 0, 0, sc.width, sc.height);
-        const r = jsQR(sctx.getImageData(0, 0, sc.width, sc.height).data, sc.width, sc.height, { inversionAttempts: 'attemptBoth' });
-        if (r) { const L = r.location; hit = { text: r.data, fmt: 'qr_code', pts: [L.topLeftCorner, L.topRightCorner, L.bottomRightCorner, L.bottomLeftCorner].map((p) => ({ x: p.x / k, y: p.y / k })) }; }
-      }
-      if (hit && hit.text) {
-        drawBox(hit.pts);
-        if (hit.text !== lastText || Date.now() - lastAt > 4000) { lastText = hit.text; lastAt = Date.now(); onFound([{ text: hit.text, fmt: hit.fmt }], T('z kamery')); }
-        else lastAt = Date.now();
-      }
-    } catch (e) { /* pojedyncza klatka – pomijamy */ }
-  }
-  $('#camBtn').onclick = () => (stream ? stopCam() : startCam());
-  $('#cams').onchange = (e) => startCam(e.target.value);
-  $('#torch').onclick = async () => {
-    const tr = stream && stream.getVideoTracks()[0]; if (!tr) return;
-    const on = $('#torch').dataset.on !== '1';
-    try { await tr.applyConstraints({ advanced: [{ torch: on }] }); $('#torch').dataset.on = on ? '1' : ''; $('#torch').classList.toggle('on', on); } catch (e) { toast(T('Latarka niedostępna')); }
-  };
-  document.addEventListener('visibilitychange', () => { if (document.hidden && stream) stopCam(); });
-
-  /* ---- z obrazu ---- */
-  async function scanBlob(blob, source) {
-    showErr($('#imgErr'), '');
-    try {
-      const bmp = await bitmapFrom(blob), items = decodeBitmap(bmp);
-      if (!items.length) { showErr($('#imgErr'), T('Nie znaleziono kodu QR na tym obrazie. Spróbuj ostrzejszego zdjęcia lub wykadruj sam kod.')); return; }
-      onFound(items, source);
-    } catch (e) { showErr($('#imgErr'), T('Nie udało się wczytać obrazu.')); }
-  }
-  $('#pick').onclick = () => $('#file').click();
-  $('#file').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) scanBlob(f, T('z pliku')); };
-  const drop = $('#drop');
-  ['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => { if ($('#pgScan').hidden) return; e.preventDefault(); drop.classList.add('over'); }));
-  ['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => { drop.classList.remove('over'); }));
-  document.addEventListener('drop', (e) => {
-    if ($('#pgScan').hidden) return; e.preventDefault();
-    const f = [...(e.dataTransfer.files || [])].find((x) => x.type.startsWith('image/')); if (f) scanBlob(f, T('z pliku'));
-  });
-  document.addEventListener('paste', (e) => {
-    if ($('#pgScan').hidden || /INPUT|TEXTAREA/.test((e.target.tagName || ''))) return;
-    const it = [...(e.clipboardData ? e.clipboardData.items : [])].find((x) => x.type.startsWith('image/'));
-    if (it) { e.preventDefault(); scanBlob(it.getAsFile(), T('ze schowka')); }
-  });
-  if (desktop && $('#screen')) {
-    $('#screen').onclick = async () => {
-      showErr($('#imgErr'), ''); stopCam();
-      try {
-        const shots = await window.paker.capture(); let all = [];
-        for (const d of shots) { const b = await (await fetch(d)).blob(); const items = decodeBitmap(await bitmapFrom(b)); items.forEach((i) => { if (!all.some((a) => a.text === i.text)) all.push(i); }); }
-        if (!all.length) showErr($('#imgErr'), T('Nie znaleziono kodu QR na ekranie. Upewnij się, że kod jest w całości widoczny.'));
-        else onFound(all, T('z ekranu'));
-      } catch (e) { showErr($('#imgErr'), T('Nie udało się zrobić zrzutu ekranu.')); }
-    };
+    out.push(cur);
+    return out;
   }
 
-  /* ====================== GENERATOR ====================== */
-  const FORMS = {
-    text: [['text', 'Tekst', 'area', 'Dowolny tekst…']],
-    url: [['url', 'Adres strony', 'url', 'jkusa87-art.github.io']],
-    wifi: [['ssid', 'Nazwa sieci (SSID)', 'text', ''], ['pass', T('Hasło'), 'text', ''], ['sec', T('Zabezpieczenia'), 'select', [['WPA', 'WPA/WPA2/WPA3'], ['WEP', 'WEP'], ['nopass', 'Otwarta (bez hasła)']]], ['hidden', 'Sieć ukryta', 'check']],
-    email: [['to', 'Adres e-mail', 'email', 'jan@example.com'], ['subject', T('Temat'), 'text', ''], ['body', T('Treść'), 'area', '']],
-    tel: [['tel', 'Numer telefonu', 'tel', '+48 600 100 200']],
-    sms: [['tel', 'Numer telefonu', 'tel', '+48 600 100 200'], ['msg', 'Treść wiadomości', 'area', '']],
-    vcard: [['first', 'Imię', 'text', ''], ['last', 'Nazwisko', 'text', ''], ['org', T('Firma'), 'text', ''], ['tel', T('Telefon'), 'tel', ''], ['email', T('E-mail'), 'email', ''], ['url', T('Strona'), 'url', '']],
-    geo: [['lat', 'Szerokość geograficzna', 'text', '52.2297'], ['lon', 'Długość geograficzna', 'text', '21.0122']],
-  };
-  const g = { type: store.get('type', 'url'), fields: {}, opt: Object.assign({ fg: '#000000', bg: '#ffffff', transparent: false, style: 'square', ecc: 'M', px: 1024, margin: 4 }, store.get('opt', {})), logo: null, logoName: '', canvas: null, text: '' };
-  if (!FORMS[g.type]) g.type = 'url';
-
-  function renderTypes() {
-    $('#types').innerHTML = Object.keys(FORMS).map((k) => `<button class="chip${k === g.type ? ' on' : ''}" data-t="${k}">${esc(T(Q.TYPES[k].label))}</button>`).join('');
-  }
-  $('#types').onclick = (e) => { const t = e.target.dataset.t; if (!t) return; g.type = t; store.set('type', t); renderTypes(); renderForm(); renderGen(); };
-  function renderForm() {
-    const f = g.fields[g.type] || (g.fields[g.type] = {});
-    $('#form').innerHTML = FORMS[g.type].map(([k, key, kind, hint]) => {
-      const label = T(key), extra = typeof hint === 'string' ? T(hint) : hint;
-      const id = 'f_' + k, v = f[k] == null ? '' : f[k];
-      if (kind === 'check') return `<label class="chk fld"><input type="checkbox" id="${id}" ${f[k] ? 'checked' : ''}> ${esc(label)}</label>`;
-      if (kind === 'select') return `<div class="fld"><label for="${id}">${esc(label)}</label><select id="${id}">${extra.map((o) => `<option value="${o[0]}" ${(f[k] || extra[0][0]) === o[0] ? 'selected' : ''}>${esc(T(o[1]))}</option>`).join('')}</select></div>`;
-      if (kind === 'area') return `<div class="fld"><label for="${id}">${esc(label)}</label><textarea id="${id}" placeholder="${esc(extra)}">${esc(v)}</textarea></div>`;
-      const typ = kind === 'url' ? 'text' : kind;
-      return `<div class="fld"><label for="${id}">${esc(label)}</label><input id="${id}" type="${typ}" value="${esc(v)}" placeholder="${esc(extra)}" autocomplete="off" ${kind === 'url' ? 'inputmode="url"' : ''}></div>`;
-    }).join('');
-    FORMS[g.type].forEach(([k, , kind]) => {
-      const el = $('#f_' + k); if (!el) return;
-      el.addEventListener(kind === 'select' || kind === 'check' ? 'change' : 'input', () => { f[k] = kind === 'check' ? el.checked : el.value; if (g.type === 'wifi' && k === 'sec') syncWifi(); schedule(); });
-    });
-    if (g.type === 'wifi') { f.sec = f.sec || 'WPA'; syncWifi(); }
-  }
-  function syncWifi() { const p = $('#f_pass'); if (p) { const none = (g.fields.wifi.sec === 'nopass'); p.disabled = none; p.closest('.fld').style.opacity = none ? 0.4 : 1; } }
-
-  let timer;
-  function schedule() { clearTimeout(timer); timer = setTimeout(renderGen, 120); }
-
-  function readOpts() {
-    const o = g.opt;
-    o.fg = $('#fg').value; o.bg = $('#bg').value; o.transparent = $('#tr').checked; o.ecc = $('#ecc').value; o.px = +$('#px').value; o.margin = +$('#margin').value;
-    o.style = ($('#styles .on') || { dataset: { v: 'square' } }).dataset.v;
-    store.set('opt', o);
-  }
-  function applyOpts() {
-    const o = g.opt; $('#fg').value = o.fg; $('#bg').value = o.bg; $('#tr').checked = o.transparent; $('#ecc').value = o.ecc; $('#px').value = String(o.px); $('#margin').value = o.margin; $('#mv').textContent = o.margin;
-    document.querySelectorAll('#styles .chip').forEach((c) => c.classList.toggle('on', c.dataset.v === o.style));
-    $('#bg').disabled = o.transparent;
-  }
-  ['fg', 'bg', 'tr', 'ecc', 'px', 'margin'].forEach((id) => $('#' + id).addEventListener('input', () => { $('#mv').textContent = $('#margin').value; $('#bg').disabled = $('#tr').checked; readOpts(); schedule(); }));
-  $('#styles').onclick = (e) => { if (!e.target.dataset.v) return; document.querySelectorAll('#styles .chip').forEach((c) => c.classList.toggle('on', c === e.target)); readOpts(); schedule(); };
-
-  /* logo */
-  function setLogo(img, name) { g.logo = img; g.logoName = name; $('#logoName').textContent = name || ''; $('#logoClr').hidden = !img; schedule(); }
-  $('#logoBtn').onclick = () => $('#logoFile').click();
-  $('#logoFile').onchange = async (e) => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { setLogo(await bitmapFrom(f), f.name); } catch (er) { toast(T('Nie udało się wczytać logo')); }
-  };
-  $('#logoOwn').onclick = () => { const i = new Image(); i.onload = () => setLogo(i, 'Paker'); i.src = window.PAKER_LOGO; };
-  $('#logoClr').onclick = () => setLogo(null, '');
-
-  function currentText() { return Q.build(g.type, g.fields[g.type] || {}); }
-
-  function renderGen() {
-    if ($('#pgGen').hidden) return;
-    readOpts();
-    const text = currentText(), cv = $('#cv'), buttons = ['savePng', 'saveSvg', 'copyImg', 'shareImg', 'print'].map((i) => $('#' + i)).filter(Boolean);
-    showErr($('#gErr'), ''); $('#gWarn').hidden = true; g.canvas = null; g.text = text;
-    const setBtn = (on) => buttons.forEach((b) => (b.disabled = !on));
-    if (!text) { cv.hidden = true; $('#cvph').hidden = false; $('#info').textContent = ''; setBtn(false); return; }
-    const ecc = g.logo ? 'H' : g.opt.ecc;
+  function parse(text) {
+    const t = String(text || '');
     let m;
-    try { m = Q.matrix(text, ecc); } catch (e) { cv.hidden = true; $('#cvph').hidden = false; $('#info').textContent = ''; setBtn(false); showErr($('#gErr'), T(ecc !== 'L' ? 'Za dużo danych na jeden kod QR – obniż odporność na uszkodzenia (np. do L) lub skróć treść.' : 'Za dużo danych na jeden kod QR – skróć treść.')); return; }
-    cv.hidden = false; $('#cvph').hidden = true;
-    const px = Math.min(g.opt.px, 4096), preview = 720;
-    const opt = Object.assign({}, g.opt);
-    cv.width = cv.height = preview; Q.draw(cv.getContext('2d'), m, opt, preview, g.logo);
-    g.matrix = m; g.drawOpt = opt;
-    $('#info').textContent = T('wersja {v} · {n}×{n} pól', { v: m.version, n: m.n }) + (g.logo ? ' · ECC H' : '');
-    const w = [];
-    const c = Q.contrast(opt.fg, opt.transparent ? '#ffffff' : opt.bg);
-    if (!opt.transparent && opt.fg !== opt.bg && lumGt(opt.fg, opt.bg)) w.push(T('Kod jaśniejszy od tła (odwrócony) – wiele czytników go nie odczyta.'));
-    if (c < 4) w.push(T('Za mały kontrast kodu i tła – kod może się źle skanować.'));
-    if (opt.transparent) w.push(T('Przezroczyste tło: na ciemnym tle kod może być nieczytelny.'));
-    if (opt.margin < 2) w.push(T('Zbyt mały margines – zalecane co najmniej 4 pola.'));
-    if (m.n > 61 && px < 1024) w.push(T('Dużo danych – zapisz kod w większym rozmiarze.'));
-    if (w.length) { $('#gWarn').hidden = false; $('#gWarn').textContent = w.join(' '); }
-    setBtn(true);
+    if (/^WIFI:/i.test(t)) {
+      const f = { ssid: '', pass: '', sec: 'nopass', hidden: false };
+      const body = t.slice(5);
+      // pola rozdzielone nieescapowanym „;”, klucz od wartości nieescapowanym „:”
+      for (const part of splitRaw(body, ';')) {
+        const i = part.indexOf(':'); if (i < 0) continue;
+        const k = part.slice(0, i).toUpperCase(), v = part.slice(i + 1).replace(/\\(.)/g, '$1');
+        if (k === 'S') f.ssid = v; else if (k === 'P') f.pass = v; else if (k === 'T') f.sec = v || 'nopass'; else if (k === 'H') f.hidden = /^true$/i.test(v);
+      }
+      return { kind: 'wifi', label: 'Sieć Wi-Fi', fields: f };
+    }
+    if (/^https?:\/\//i.test(t.trim()) && !/\s/.test(t.trim())) return { kind: 'url', label: 'Link', fields: { url: t.trim() } };
+    if ((m = /^mailto:([^?]*)(\?(.*))?$/i.exec(t.trim()))) {
+      const q = {}; (m[3] || '').split('&').forEach((p) => { const i = p.indexOf('='); if (i > 0) { try { q[p.slice(0, i).toLowerCase()] = decodeURIComponent(p.slice(i + 1)); } catch (e) { q[p.slice(0, i).toLowerCase()] = p.slice(i + 1); } } });
+      return { kind: 'email', label: 'E-mail', fields: { to: m[1], subject: q.subject || '', body: q.body || '' } };
+    }
+    if ((m = /^tel:(.+)$/i.exec(t.trim()))) return { kind: 'tel', label: 'Telefon', fields: { tel: m[1] } };
+    if ((m = /^(?:SMSTO|SMS):([^:?]+)[:?]?(?:body=)?([\s\S]*)$/i.exec(t.trim()))) return { kind: 'sms', label: 'SMS', fields: { tel: m[1], msg: m[2] } };
+    if ((m = /^geo:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/i.exec(t.trim())) && Math.abs(Number(m[1])) <= 90 && Math.abs(Number(m[2])) <= 180) return { kind: 'geo', label: 'Lokalizacja', fields: { lat: m[1], lon: m[2] } };
+    if (/^BEGIN:VCARD/i.test(t)) {
+      const f = {};
+      t.split(/\r?\n/).forEach((l) => {
+        const i = l.indexOf(':'); if (i < 0) return;
+        const k = l.slice(0, i).split(';')[0].toUpperCase(), v = l.slice(i + 1);
+        if (k === 'FN') f.name = unesc(v); else if (k === 'ORG') f.org = unesc(v); else if (k === 'TEL' && !f.tel) f.tel = unesc(v); else if (k === 'EMAIL' && !f.email) f.email = unesc(v); else if (k === 'URL') f.url = unesc(v);
+      });
+      return { kind: 'vcard', label: 'Kontakt', fields: f };
+    }
+    return { kind: 'text', label: 'Tekst', fields: { text: t } };
   }
-  const lumGt = (a, b) => Q.contrast(a, '#000000') > Q.contrast(b, '#000000');
+  function splitRaw(s, sep) { // dzieli na nieescapowanym separatorze, zostawiając escape'y
+    const out = []; let cur = '';
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === '\\' && i + 1 < s.length) { cur += s[i] + s[i + 1]; i++; }
+      else if (s[i] === sep) { out.push(cur); cur = ''; }
+      else cur += s[i];
+    }
+    out.push(cur);
+    return out;
+  }
+  function unesc(s) { return String(s).replace(/\\(.)/g, (_, c) => /n/i.test(c) ? '\n' : c); }
 
-  function fileBase() { return 'kod-qr-' + g.type; }
-  function pngBlob() {
-    return new Promise((res) => {
-      const c = document.createElement('canvas'), px = g.opt.px; c.width = c.height = px;
-      Q.draw(c.getContext('2d'), g.matrix, g.drawOpt, px, g.logo); c.toBlob(res, 'image/png');
-    });
-  }
-  async function logoDataUrl() {
-    if (!g.logo) return null;
-    const c = document.createElement('canvas'), w = g.logo.naturalWidth || g.logo.width, h = g.logo.naturalHeight || g.logo.height, k = Math.min(1, 512 / Math.max(w, h));
-    c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(g.logo, 0, 0, c.width, c.height); return c.toDataURL('image/png');
-  }
-  $('#savePng').onclick = async () => saveBlob(fileBase() + '.png', await pngBlob());
-  $('#saveSvg').onclick = async () => {
-    const svg = Q.toSVG(g.matrix, Object.assign({}, g.drawOpt, { px: g.opt.px, logo: await logoDataUrl() }));
-    saveBlob(fileBase() + '.svg', new Blob([svg], { type: 'image/svg+xml' }));
-  };
-  $('#copyImg').onclick = async () => {
-    const b = await pngBlob();
-    try {
-      if (desktop) { await window.paker.copyImage(await blobToDataURL(b)); } else await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]);
-      toast(T('Obraz skopiowany'));
-    } catch (e) { toast(T('Przeglądarka nie pozwala kopiować obrazu – użyj „Zapisz PNG”')); }
-  };
-  if ($('#shareImg')) $('#shareImg').onclick = async () => shareBlob(fileBase() + '.png', await pngBlob());
-  if ($('#print')) $('#print').onclick = () => { const c = $('#cv'); c.width = c.height = 1200; Q.draw(c.getContext('2d'), g.matrix, g.drawOpt, 1200, g.logo); window.print(); setTimeout(renderGen, 300); };
-
-  /* z wyniku skanowania do generatora */
-  function loadIntoGenerator(text) {
-    const p = Q.parse(text);
-    const map = { wifi: () => ({ ssid: p.fields.ssid, pass: p.fields.pass, sec: ['WPA', 'WEP', 'nopass'].includes(p.fields.sec) ? p.fields.sec : 'WPA', hidden: p.fields.hidden }), url: () => ({ url: p.fields.url }), email: () => p.fields, tel: () => p.fields, sms: () => p.fields, geo: () => p.fields };
-    if (map[p.kind]) { g.type = p.kind; g.fields[p.kind] = map[p.kind](); } else { g.type = 'text'; g.fields.text = { text }; }
-    store.set('type', g.type); showTab('gen'); renderTypes(); renderForm(); renderGen();
+  /* ---------- macierz QR ---------- */
+  const ECC = ['L', 'M', 'Q', 'H'];
+  function matrix(text, ecc) {
+    const qr = qrcode(0, ECC.includes(ecc) ? ecc : 'M');
+    qr.addData(String(text), 'Byte');
+    qr.make();
+    const n = qr.getModuleCount();
+    const get = (r, c) => r >= 0 && c >= 0 && r < n && c < n && qr.isDark(r, c);
+    return { n, version: (n - 17) / 4, get };
   }
 
-  /* ====================== start ====================== */
-  applyOpts(); renderTypes(); renderForm(); renderHist();
-  const q = new URLSearchParams(location.search);
-  if (q.get('tab') === 'gen') showTab('gen');
-  window.__paker = { g, decodeBitmap, decodeAll };
-})();
+  /* Czy moduł należy do wzoru wyszukiwania (3 duże kwadraty w rogach)? */
+  const inFinder = (n, r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+
+  /* ---------- kontrast ---------- */
+  function lum(hex) {
+    const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+  function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+
+  /* ---------- rysowanie: wspólna lista kształtów dla Canvas i SVG ---------- */
+  /* Zwraca { size, rects:[{x,y,w,h,r}] } w jednostkach modułu (z marginesem). */
+  function shapes(m, opt) {
+    const q = opt.margin == null ? 4 : opt.margin;
+    const total = m.n + q * 2;
+    const rects = [];
+    const round = opt.style === 'round';
+    for (let r = 0; r < m.n; r++) for (let c = 0; c < m.n; c++) {
+      if (!m.get(r, c)) continue;
+      if (round && !inFinder(m.n, r, c)) { const g = opt.gap == null ? 0 : opt.gap; rects.push({ x: c + q + g, y: r + q + g, w: 1 - 2 * g, h: 1 - 2 * g, r: (opt.dr == null ? 0.4 : opt.dr) }); }
+      else if (round) rects.push({ x: c + q, y: r + q, w: 1, h: 1, r: opt.fr == null ? 0 : opt.fr });
+      else rects.push({ x: c + q, y: r + q, w: 1, h: 1, r: 0 });
+    }
+    return { total, rects, q };
+  }
+
+  /* Pole na logo (w modułach): ok. 20 % szerokości, parzyste, wyśrodkowane. */
+  function logoBox(m, opt) {
+    const q = opt.margin == null ? 4 : opt.margin;
+    let s = Math.floor((m.n * 0.2) / 2) * 2;
+    if (s < 4) s = 4;
+    const o = q + (m.n - s) / 2;
+    return { x: o, y: o, s };
+  }
+
+  function toSVG(m, opt) {
+    // All interpolated SVG attributes are constrained; only embedded PNG logos.
+    const color = (v, fallback) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : fallback;
+    const num = (v, min, max, fallback) => Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+    opt = { ...opt, fg: color(opt.fg, '#000000'), bg: color(opt.bg, '#ffffff'),
+      px: num(opt.px, 1, 4096, 512), margin: num(opt.margin, 0, 8, 4),
+      gap: num(opt.gap, 0, .2, 0), dr: num(opt.dr, 0, .3, .3), fr: num(opt.fr, 0, .5, 0),
+      logo: typeof opt.logo === 'string' && opt.logo.length <= 4000000 && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(opt.logo) ? opt.logo : null };
+    const sh = shapes(m, opt);
+    const fg = opt.fg || '#000000', bg = opt.bg || '#ffffff';
+    const lb = opt.logo ? logoBox(m, opt) : null;
+    let d = '';
+    for (const s of sh.rects) {
+      if (lb && s.x + s.w > lb.x && s.x < lb.x + lb.s && s.y + s.h > lb.y && s.y < lb.y + lb.s) continue;
+      if (!s.r) d += 'M' + s.x + ' ' + s.y + 'h1v1h-1z';
+      else { const r = s.r, w = s.w, x = s.x, y = s.y; d += 'M' + (x + r) + ' ' + y + 'h' + (w - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + r + 'v' + (s.h - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 -' + r + ' ' + r + 'h-' + (w - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 -' + r + ' -' + r + 'v-' + (s.h - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' -' + r + 'z'; }
+    }
+    let out = '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ' + sh.total + ' ' + sh.total + '" width="' + (opt.px || 512) + '" height="' + (opt.px || 512) + '" shape-rendering="' + (opt.style === 'round' ? 'geometricPrecision' : 'crispEdges') + '">';
+    if (!opt.transparent) out += '<rect width="100%" height="100%" fill="' + bg + '"/>';
+    out += '<path fill="' + fg + '" d="' + d + '"/>';
+    if (lb) {
+      const pad = 0.4;
+      out += '<rect x="' + (lb.x - pad) + '" y="' + (lb.y - pad) + '" width="' + (lb.s + 2 * pad) + '" height="' + (lb.s + 2 * pad) + '" rx="1" fill="' + (opt.transparent ? '#ffffff' : bg) + '"/>';
+      if (opt.logo) out += '<image x="' + lb.x + '" y="' + lb.y + '" width="' + lb.s + '" height="' + lb.s + '" preserveAspectRatio="xMidYMid meet" href="' + opt.logo + '" xlink:href="' + opt.logo + '"/>';
+    }
+    return out + '</svg>';
+  }
+
+  /* Rysuje na kontekście 2D o boku px. logoImg — gotowy obiekt Image/ImageBitmap lub null. */
+  function draw(ctx, m, opt, px, logoImg) {
+    const sh = shapes(m, opt), k = px / sh.total;
+    const fg = opt.fg || '#000000', bg = opt.bg || '#ffffff';
+    const lb = logoImg ? logoBox(m, opt) : null;
+    ctx.clearRect(0, 0, px, px);
+    if (!opt.transparent) { ctx.fillStyle = bg; ctx.fillRect(0, 0, px, px); }
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    for (const s of sh.rects) {
+      if (lb && s.x + s.w > lb.x && s.x < lb.x + lb.s && s.y + s.h > lb.y && s.y < lb.y + lb.s) continue;
+      const x = s.x * k, y = s.y * k, w = s.w * k, h = s.h * k, r = s.r * k;
+      if (!r) { ctx.rect(x, y, w, h); continue; }
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+    ctx.fill();
+    if (lb) {
+      const pad = 0.4, x = (lb.x - pad) * k, y = (lb.y - pad) * k, s = (lb.s + 2 * pad) * k, r = k;
+      ctx.fillStyle = opt.transparent ? '#ffffff' : bg;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.arcTo(x + s, y, x + s, y + s, r); ctx.arcTo(x + s, y + s, x, y + s, r); ctx.arcTo(x, y + s, x, y, r); ctx.arcTo(x, y, x + s, y, r);
+      ctx.closePath(); ctx.fill();
+      const iw = logoImg.naturalWidth || logoImg.width, ih = logoImg.naturalHeight || logoImg.height;
+      const sc = Math.min((lb.s * k) / iw, (lb.s * k) / ih), dw = iw * sc, dh = ih * sc;
+      ctx.drawImage(logoImg, lb.x * k + (lb.s * k - dw) / 2, lb.y * k + (lb.s * k - dh) / 2, dw, dh);
+    }
+  }
+
+  /* Surowe RGBA (bez Canvas) — do testów w Node; tylko styl kwadratowy. */
+  function toRGBA(m, scale, margin, fg, bg) {
+    const q = margin == null ? 4 : margin, total = m.n + q * 2, W = total * scale;
+    const data = new Uint8ClampedArray(W * W * 4);
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      const r = Math.floor(y / scale) - q, c = Math.floor(x / scale) - q;
+      const v = m.get(r, c) ? (fg || 0) : (bg == null ? 255 : bg), i = (y * W + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = v; data[i + 3] = 255;
+    }
+    return { data, width: W, height: W };
+  }
+
+  /* Maks. liczba bajtów (UTF-8) dla ECC — ok. wartości wersji 40 */
+  const CAPACITY = { L: 2953, M: 2331, Q: 1663, H: 1273 };
+
+  return { TYPES, build, parse, normUrl, safeExternalUrl, matrix, shapes, logoBox, toSVG, draw, toRGBA, contrast, ECC, CAPACITY, inFinder };
+});

@@ -53,3 +53,6 @@ Licencja programu: GPL v3.
 ## Standard
 
 Program trzyma się [standardu programów Paker](https://jkusa87-art.github.io/STANDARD.md): instalator, ikona i animacja, 14 języków, motyw, pasek banerowy.
+
+### Prywatność i czytelność (1.1.8)
+Historia jest opcjonalna i domyślnie wyłączona. Zeskanowane dane Wi-Fi nie są zapisywane, a stare wpisy Wi-Fi są usuwane podczas pierwszego uruchomienia. Pozostałe starsze wpisy można usunąć ręcznie. Przed otwarciem adresu skaner pokazuje pełny, znormalizowany cel; nie potwierdza to jego wiarygodności. Nieobsługiwane schematy można skopiować jako tekst. Podgląd jest próbnie odczytywany, jednak przed drukiem należy sprawdzić kod na docelowych czytnikach. Wydanie jest publikowane dopiero po kompilacji wszystkich platform, sprawdzeniu podpisu Androida względem poprzedniego APK i utworzeniu SHA256SUMS.txt.

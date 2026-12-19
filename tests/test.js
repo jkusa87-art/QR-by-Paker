@@ -60,3 +60,19 @@ assert.ok(svg.startsWith('<?xml') && svg.includes('fill="#102030"') && svg.inclu
 assert.ok(!Q.toSVG(Q.matrix('abc', 'M'), { transparent: true }).includes('<rect width="100%"'));
 
 console.log('OK');
+
+// Bezpieczne cele i regresje prywatności/formatów
+for (const v of ['javascript:alert(1)', 'file:///etc/passwd', 'intent://example.org', 'https://trusted.example@evil.example', 'https://evil.example\\@good.example', 'https://example.org/\u202e', 'https://', 'tel:*123#', 'mailto:a@b.pl?bcc=c@d.pl', 'mailto:a@b.pl?subject=x%0d%0abcc:y']) assert.strictEqual(Q.safeExternalUrl(v), null, v);
+assert.strictEqual(Q.safeExternalUrl('https://żółć.pl/path'), 'https://xn--kda4b0koi.pl/path');
+assert.strictEqual(Q.safeExternalUrl('tel:+48600100200'), 'tel:+48600100200');
+assert.strictEqual(Q.safeExternalUrl('sms:600?body=Hej%20tam'), 'sms:600?body=Hej%20tam');
+assert.strictEqual(Q.safeExternalUrl('mailto:a@b.pl?body=hello%0Aworld'), 'mailto:a@b.pl?body=hello%0Aworld');
+assert.strictEqual(Q.build('geo', { lat: 0, lon: 0 }), 'geo:0,0');
+assert.strictEqual(Q.build('geo', { lat: '50abc', lon: '1' }), '');
+assert.strictEqual(Q.parse('geo:99,1').kind, 'text');
+assert.strictEqual(Q.parse(Q.build('vcard', { first: 'Jan\nK', last: 'Test' })).fields.name, 'Jan\nK Test');
+assert.strictEqual(Q.parse(Q.build('wifi', { ssid: 'X', pass: 'literal\\n' })).fields.pass, 'literal\\n');
+const injected = Q.toSVG(Q.matrix('test', 'M'), { fg: 'x" onload="alert(1)', logo: 'https://evil.test/image', px: '1" onload="alert(2)' });
+assert.ok(!injected.includes('onload') && !injected.includes('evil.test'));
+const reduced = Q.toRGBA(Q.matrix('test contrast', 'H'), 5, 4, 60, 200);
+assert.strictEqual(jsQR(reduced.data, reduced.width, reduced.height).data, 'test contrast');
