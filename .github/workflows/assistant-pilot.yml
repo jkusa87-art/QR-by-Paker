@@ -8,6 +8,8 @@ on:
       - 'shared/qr-assistant.js'
       - 'android/app/src/main/**'
       - 'tests/assistant*.js'
+      - 'android/app/build.gradle'
+      - '.github/workflows/assistant-pilot.yml'
 permissions:
   contents: read
 jobs:
@@ -32,3 +34,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - run: gradle -p android assembleDebug --no-daemon
+      - name: Verify isolated test APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -x "$aapt"
+          "$aapt" dump badging "$apk" | tee /tmp/paker-badging.txt
+          grep -F "package: name='io.github.jkusa87art.qr.assistantpilot'" /tmp/paker-badging.txt
+          grep -F "application-label:'QR by Paker - AI TEST'" /tmp/paker-badging.txt
+          grep -F -- "-assistant-pilot'" /tmp/paker-badging.txt
+          "$aapt" dump permissions "$apk" | tee /tmp/paker-permissions.txt
+          if grep -F 'android.permission.INTERNET' /tmp/paker-permissions.txt; then exit 1; fi
+          "$(dirname "$aapt")/apksigner" verify --verbose --print-certs "$apk"
+          mkdir -p pilot-artifact
+          cp "$apk" pilot-artifact/QR-Paker-AI-TEST.apk
+          (cd pilot-artifact && sha256sum QR-Paker-AI-TEST.apk | tee QR-Paker-AI-TEST.apk.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QR-Paker-AI-TEST
+          path: pilot-artifact/
+          retention-days: 30
+          if-no-files-found: error

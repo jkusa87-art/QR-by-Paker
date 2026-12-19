@@ -4,6 +4,7 @@ android {
     compileSdk 34
     defaultConfig {
         applicationId 'io.github.jkusa87art.qr'
+        manifestPlaceholders = [launcherLabel: '@string/app_name']
         minSdk 24
         targetSdk 34
         // wersja z tagu wydania (np. v1.0.1 -> 1.0.1 / 10001)
@@ -23,6 +24,11 @@ android {
         }
     }
     buildTypes {
+        debug {
+            applicationIdSuffix '.assistantpilot'
+            versionNameSuffix '-assistant-pilot'
+            manifestPlaceholders = [launcherLabel: 'QR by Paker - AI TEST']
+        }
         release {
             minifyEnabled false
             if (System.getenv('PAKER_KS_FILE')) signingConfig signingConfigs.paker

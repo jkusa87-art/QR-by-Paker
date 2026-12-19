@@ -205,7 +205,7 @@ class MainActivity : Activity() {
                     val v = ContentValues().apply {
                         put(MediaStore.MediaColumns.DISPLAY_NAME, safe)
                         put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/QR by Paker")
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + if (packageName.endsWith(".assistantpilot")) "/QR by Paker AI TEST" else "/QR by Paker")
                     }
                     val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)
                     if (uri == null) { toast(tr(R.string.save_failed)); return false }
