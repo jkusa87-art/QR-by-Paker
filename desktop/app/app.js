@@ -502,5 +502,23 @@
   applyOpts(); renderTypes(); renderForm(); renderHist();
   const q = new URLSearchParams(location.search);
   if (q.get('tab') === 'gen') showTab('gen');
+  // Pilotaż: adapter ma dostęp do rzeczywistego stanu, ale nie eksportuje go do modelu.
+  if (window.PakerQRAssistant && window.PakerAssistantCore && window.PakerAssistantPanel) {
+    let lastSnapshot='', lastLogo=null, revision=0;
+    function assistantRevision() {
+      const snapshot=JSON.stringify([g.type,g.fields,g.opt,$('#pgGen').hidden]);
+      if(snapshot!==lastSnapshot||lastLogo!==g.logo){lastSnapshot=snapshot;lastLogo=g.logo;revision++;}
+      return String(revision);
+    }
+    window.PakerQRAssistant.mount({locale:LANG,T,getRevision:assistantRevision,
+      openGenerator(){showTab('gen');return !$('#pgGen').hidden;},
+      generateText(text){
+        // Preflight bez zmiany formularza; pozostaw ustawienia i pozostałe typy kodów.
+        try {Q.matrix(text,g.logo?'H':g.opt.ecc);} catch(e){return false;}
+        g.type='text';g.fields.text={text};store.set('type','text');renderTypes();renderForm();showTab('gen');renderGen();
+        return !$('#cv').hidden && !$('#savePng').disabled && g.text===text;
+      }
+    });
+  }
   window.__paker = { g, decodeBitmap, decodeAll };
 })();
