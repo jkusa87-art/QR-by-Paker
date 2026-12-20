@@ -76,7 +76,7 @@ internal class AssistantSpeech(
                 }
                 override fun onResults(results: Bundle?) {
                     val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                    if (text.isNullOrBlank()) finish(id,"error") else finish(id,"transcript",text.take(1024))
+                    if (text.isNullOrBlank() || text.length > 1024) finish(id,"error") else finish(id,"transcript",text)
                 }
                 override fun onPartialResults(partialResults: Bundle?) {}
                 override fun onEvent(eventType: Int, params: Bundle?) {}

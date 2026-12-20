@@ -45,3 +45,6 @@ Wariant debug ma pakiet `io.github.jkusa87art.qr.assistantpilot`, nazwę „QR b
 8. Zapisz testowy QR i sprawdź miejsce zapisu. Zanotuj model, wersję systemu, język, wynik, ewentualny błąd bez danych osobowych.
 
 Status: testy sprzętowe oczekują na wykonanie. To nie jest wydanie produkcyjne ani model generatywny.
+
+## Wspólny adapter mowy 0.1.1
+Wszystkie cztery kopie skryptu są identyczne z centralnym `assistant-core/assistant-speech.cjs` (commit 18cc9a44d1293582798e12573bbccf2dd547acf3). Nieznany język nie przełącza na angielski, ponowna kontrola local-only po asynchronicznym sprawdzeniu dostępności, anulowanie podczas kontroli i odrzucenie transkrypcji >1024 zarówno w Kotlinie, jak i JS. Bez nadpisywania długiej transkrypcji obciętym poleceniem. Nie zmieniono uprawnień, ID i podpisu ani wersji produkcyjnej. 18 testów JS na atrapach; sprzęt nadal wymaga odbioru.
