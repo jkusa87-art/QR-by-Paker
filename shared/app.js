@@ -11,7 +11,9 @@
 
   /* ====================== język ====================== */
   const I = window.PakerI18n;
-  const LANG = I.pick(store.get('lang', ''), navigator.languages && navigator.languages.length ? navigator.languages : navigator.language);
+  const savedLang = store.get('lang', '');
+  const langPref = Object.prototype.hasOwnProperty.call(I.NAMES, savedLang) ? savedLang : 'system';
+  const LANG = I.pick(langPref, navigator.languages && navigator.languages.length ? navigator.languages : navigator.language);
   const T = I.translator(LANG);
   const NAME = I.APP_NAMES[LANG] || I.APP_NAMES.en;
   document.documentElement.lang = LANG;
@@ -24,7 +26,7 @@
     <img class="logo" src="icon.png" alt="">
     <div><h1>${NAME}</h1><small>${T('zeskanuje i zrobi każdy kod')}</small></div>
     <div class="sp"></div>
-    <select id="lang" style="width:auto" aria-label="${T('Język')}">${Object.keys(I.NAMES).map((c) => `<option value="${c}"${c === LANG ? ' selected' : ''}>${I.NAMES[c]}</option>`).join('')}</select>
+    <select id="lang" style="width:auto" aria-label="${T('Język')}">${'<option value="system"'+(langPref === 'system'?' selected':'')+'>'+window.PakerQrAppearance.systemNames[LANG]+'</option>'}${Object.keys(I.NAMES).map((c) => `<option value="${c}"${c === langPref ? ' selected' : ''}>${I.NAMES[c]}</option>`).join('')}</select>
   </header>
   <nav class="tabsbar" role="tablist">
     <button class="mtab on" id="tabScan" role="tab" aria-selected="true">${T('Skanuj')}</button>
