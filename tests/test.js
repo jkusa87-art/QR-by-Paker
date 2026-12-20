@@ -76,3 +76,11 @@ const injected = Q.toSVG(Q.matrix('test', 'M'), { fg: 'x" onload="alert(1)', log
 assert.ok(!injected.includes('onload') && !injected.includes('evil.test'));
 const reduced = Q.toRGBA(Q.matrix('test contrast', 'H'), 5, 4, 60, 200);
 assert.strictEqual(jsQR(reduced.data, reduced.width, reduced.height).data, 'test contrast');
+
+// Paker Design System: installer motion follows Windows settings and plays once.
+const pakerInstaller = require('node:fs').readFileSync(require('node:path').join(__dirname, '../desktop/installer/qr.nsi'), 'utf8');
+assert.match(pakerInstaller, /SystemParametersInfoW\(i 0x1042/);
+assert.match(pakerInstaller, /\$\{If\} \$1 != 0\s+\$\{AndIf\} \$0 != 0\s+\$\{NSD_CreateTimer\} WelcomeAnimTick 200/);
+assert.match(pakerInstaller, /\$\{If\} \$AnimIdx >= 6\s+\$\{NSD_KillTimer\} WelcomeAnimTick/);
+assert.match(pakerInstaller, /Function WelcomeAnimLeave\s+\$\{NSD_KillTimer\} WelcomeAnimTick/);
+console.log('OK: bounded installer motion and reduced motion');
