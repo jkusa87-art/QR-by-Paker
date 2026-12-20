@@ -62,6 +62,18 @@ jobs:
         run: |
           npm install
           npm run dist:win -- --publish never
+      - name: Build and verify unsigned Microsoft Store candidate
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: ./desktop/msix/build.ps1 -Version $env:VERSION
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-store-candidate
+          path: |
+            QR-*-Store-candidate.msix
+            QR-Store-SHA256SUMS.txt
+          if-no-files-found: error
       - name: Build installer (NSIS)
         shell: pwsh
         env:
@@ -181,4 +193,8 @@ jobs:
           [[ -z "$existing" || "$existing" == "$GITHUB_SHA" ]]
           (cd dist && sha256sum QR-Windows.exe QR-Setup-"$VERSION".exe QR-Android.apk QR-Linux.AppImage > SHA256SUMS.txt)
           gh release create "$tag" --target "$GITHUB_SHA" --draft --title "QR by Paker $tag" --notes-file RELEASE.md dist/*
+          mkdir verified
+          gh release download "$tag" --dir verified --pattern '*'
+          cmp dist/SHA256SUMS.txt verified/SHA256SUMS.txt
+          (cd verified && sha256sum --strict -c SHA256SUMS.txt)
           gh release edit "$tag" --draft=false --latest

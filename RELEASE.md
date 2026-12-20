@@ -1,9 +1,9 @@
-## QR by Paker 1.1.9
+## QR by Paker 1.1.11
 
 ### PL
-- Wydanie techniczne: naprawiono kontrolę numeru APK w kompilacjach testowych bez osłabiania kontroli certyfikatu lub rosnącego numeru wersji wydania produkcyjnego.
-- Zachowano identyfikatory aplikacji, klucz podpisu i format instalatorów. Brak nowych funkcji lub uprawnień względem 1.1.8.
+- Techniczne przygotowanie pakietu MSIX do Microsoft Store: stały identyfikator, walidacja zawartości i wersji, SHA-256. Pakiet testowy trafia wyłącznie do artefaktów CI, nie jest instalatorem do dystrybucji bezpośredniej.
+- Ponowna kontrola sum SHA-256 po pobraniu plików wydania roboczego przed publikacją. Bez zmiany podpisu APK i funkcji programu.
 
 ### EN
-- Maintenance release: corrected APK version checks for test builds while preserving certificate checks and strictly increasing production release version codes.
-- Application IDs, signing key and installer formats remain unchanged. No new functionality or permissions compared with 1.1.8.
+- Technical preparation of a Microsoft Store MSIX: stable identity, package contents and version validation, SHA-256. The unsigned candidate is a CI artifact only, not a direct distribution installer.
+- Recheck SHA-256 after downloading draft release files before publication. Android signing and application functionality unchanged.
