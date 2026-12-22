@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "QR by Paker"
 !define EXE "QR by Paker.exe"
 !ifndef VERSION
-  !define VERSION "1.1.13"
+  !define VERSION "1.1.14"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"
@@ -30,6 +30,7 @@ VIAddVersionKey "CompanyName" "Paker"
 !include "FileFunc.nsh"
 !include "LogicLib.nsh"
 !include "nsDialogs.nsh"
+!include "skroty.nsh"
 
 !define MUI_ICON "icon.ico"
 !define MUI_UNICON "icon.ico"
@@ -338,6 +339,7 @@ Section "Uninstall"
   Sleep 300
   DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\App Paths\${EXE}"
   DeleteRegKey HKLM "Software\Paker\QR"
+  !insertmacro PakerUsunSkroty "$INSTDIR\${EXE}" all
   Delete "$SMPROGRAMS\QR by Paker.lnk"
   Delete "$SMPROGRAMS\QR Skaner i Generator by Paker.lnk"
   Delete "$SMPROGRAMS\QR Scanner and Generator by Paker.lnk"
