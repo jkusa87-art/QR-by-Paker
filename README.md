@@ -1,5 +1,7 @@
 # QR Skaner i Generator by Paker / QR Scanner and Generator by Paker — zeskanuje i zrobi każdy kod
 
+[English](README.en.md)
+
 Skaner i generator kodów QR z rodziny Paker w trzech wersjach, ze wspólnym kodem (`shared/`).
 
 | Wersja | Folder | Co robi |

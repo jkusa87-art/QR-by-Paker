@@ -1,0 +1,7 @@
+# Prywatność / Privacy — QR Skaner i Generator by Paker / QR Scanner and Generator by Paker
+
+**PL.** Bez konta, reklam śledzących i statystyk. Obraz z kamery, zeskanowane i utworzone kody są przetwarzane tylko na Twoim urządzeniu. Historia skanów jest domyślnie wyłączona; gdy ją włączysz, zostaje na urządzeniu, a hasła Wi-Fi nie są do niej zapisywane. Mapa OpenStreetMap otwiera się dopiero po kliknięciu kodu z lokalizacją. Pasek u dołu pobiera listę i ikony innych programów Paker ze strony pakersoft.com (bez ciasteczek; serwer widzi adres IP, jak przy każdym wejściu na stronę). Wersja na Androida nie ma uprawnienia do internetu i pokazuje listę wbudowaną. Przycisk „Prześlij uwagi” otwiera formularz na pakersoft.com i przekazuje mu nazwę programu, wersję, system i język; wiadomość wysyłasz sam.
+
+**EN.** No account, tracking ads or analytics. Camera images and the codes you scan or create are processed only on your device. Scan history is off by default; if you turn it on it stays on the device, and Wi-Fi passwords are never saved to it. OpenStreetMap opens only when you click a location code. The bottom bar loads the list and icons of other Paker programs from pakersoft.com (no cookies; the server sees your IP address, as with any website visit). The Android version has no internet permission and shows a built-in list. The “Send feedback” button opens a form on pakersoft.com and passes it the program name, version, system and language; you send the message yourself.
+
+Kontakt / Contact: pakersoft@gmail.com
