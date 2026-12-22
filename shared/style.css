@@ -133,3 +133,6 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 :root[data-theme="light"] .btn.pri, :root[data-theme="light"] .vtab.on,
 :root[data-theme="light"] .seg button.on, :root[data-theme="light"] .chip.on { color:#fff; }
 .vwrap .ph { color:#e2e8f0; }
+
+/* Dolny pasek nie zasłania końca strony: przy przewijaniu strona musi rosnąć razem z treścią, żeby margines na pasek był na jej końcu. */
+@media (max-width:900px),(max-height:560px){html.paker-ad-on body{height:auto;min-height:100%}}
