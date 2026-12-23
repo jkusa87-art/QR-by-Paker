@@ -2,7 +2,7 @@
     <string name="no_camera">Pas d’accès à la caméra – vous pouvez scanner une image.</string>
     <string name="share_title">Partager le code QR</string>
     <string name="save_failed">Impossible d’enregistrer le fichier</string>
-    <string name="saved">Enregistré dans Téléchargements, dossier « QR by Paker »</string>
+    <string name="saved">Enregistré dans %s</string>
     <string name="share_failed">Partage impossible</string>
     <string name="no_app">Aucune application ne peut ouvrir cette adresse</string>
   <string name="app_name">Scanner et générateur QR by Paker</string>

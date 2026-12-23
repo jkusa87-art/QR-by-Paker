@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain, Menu, shell, desktopCapturer, screen, dialog, clipboard, nativeImage, session } = require('electron');
 const path = require('path');
+const saveDir = require('./paker-folder')('QR Skaner i Generator', 'QR Scanner and Generator'); // Pobrane/Paker/<nazwa>, do zmiany w ustawieniach
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { safeExternalUrl } = require('./app/core.js');
@@ -63,7 +64,7 @@ else {
     const ext = path.extname(name).slice(1);
     const bytes = decodeData(dataUrl, ext === 'svg' ? 'image/svg+xml' : 'image/png');
     if (!bytes) return false;
-    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('pictures'), name), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(saveDir(), name), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
     if (r.canceled || !r.filePath) return false;
     await fs.promises.writeFile(r.filePath, bytes);
     return true;

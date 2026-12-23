@@ -1,5 +1,5 @@
-## qr 1.1.16
+## qr 1.1.17
 
-Okno ustawień wygląda tak samo we wszystkich programach Paker: „System”, „Jasny”, „Ciemny”, a pod nimi „Język systemu” (domyślnie) i 14 języków z flagami. Napisy nie są ucinane.
+**Jeden folder na pliki.** Program domyślnie zapisuje w `Pobrane/Paker/QR Skaner i Generator`. Inny folder wybierzesz w ustawieniach. Pliki zapisane wcześniej zostają tam, gdzie są.
 
-The settings window now looks the same in all Paker programs: “System”, “Light”, “Dark”, then “System language” (default) and 14 languages with flags. Labels are no longer cut off.
+**One folder for your files.** The program saves to `Downloads/Paker/QR Scanner and Generator` by default. You can choose another folder in the settings. Files saved earlier stay where they are.

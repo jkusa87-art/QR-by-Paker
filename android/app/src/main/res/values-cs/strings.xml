@@ -2,7 +2,7 @@
     <string name="no_camera">Bez přístupu ke kameře – můžete skenovat z obrázku.</string>
     <string name="share_title">Sdílet QR kód</string>
     <string name="save_failed">Soubor se nepodařilo uložit</string>
-    <string name="saved">Uloženo do Stažených souborů, složka „QR by Paker“</string>
+    <string name="saved">Uloženo do: %s</string>
     <string name="share_failed">Sdílení se nezdařilo</string>
     <string name="no_app">Žádná aplikace tuto adresu neotevře</string>
   <string name="app_name">Skener a generátor QR by Paker</string>

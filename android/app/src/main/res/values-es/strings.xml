@@ -2,7 +2,7 @@
     <string name="no_camera">Sin permiso de cámara: puedes escanear desde una imagen.</string>
     <string name="share_title">Compartir código QR</string>
     <string name="save_failed">No se pudo guardar el archivo</string>
-    <string name="saved">Guardado en Descargas, carpeta «QR by Paker»</string>
+    <string name="saved">Guardado en %s</string>
     <string name="share_failed">No se pudo compartir</string>
     <string name="no_app">Ninguna aplicación puede abrir esta dirección</string>
   <string name="app_name">Escáner y generador QR by Paker</string>
