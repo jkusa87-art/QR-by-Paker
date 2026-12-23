@@ -1,5 +1,5 @@
-## qr 1.1.17
+## qr 1.1.18
 
-**Jeden folder na pliki.** Program domyślnie zapisuje w `Pulpit\Paker\QR Skaner i Generator` (na telefonie `Pobrane/Paker/QR Skaner i Generator`). Inny folder wybierzesz w ustawieniach. Pliki zapisane wcześniej zostają tam, gdzie są.
+Pasek na dole ma pełny napis „Zobacz na PakerSoft.com” w języku programu, a w wąskim oknie „PakerSoft.com”. Widać go także na telefonie trzymanym bokiem.
 
-**One folder for your files.** The program saves to `Desktop\Paker\QR Scanner and Generator` (on a phone `Downloads/Paker/QR Scanner and Generator`) by default. You can choose another folder in the settings. Files saved earlier stay where they are.
+The bar at the bottom now says “See on PakerSoft.com” in the program’s language, or “PakerSoft.com” in a narrow window. It also stays visible on a phone held sideways.
