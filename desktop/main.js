@@ -1,6 +1,6 @@
 const { app, BrowserWindow, ipcMain, Menu, shell, desktopCapturer, screen, dialog, clipboard, nativeImage, session } = require('electron');
 const path = require('path');
-const saveDir = require('./paker-folder')('QR Skaner i Generator', 'QR Scanner and Generator'); // Pobrane/Paker/<nazwa>, do zmiany w ustawieniach
+const saveDir = require('./paker-folder')('QR Skaner i Generator', 'QR Scanner and Generator'); // Pulpit/Paker/<nazwa>, do zmiany w ustawieniach
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { safeExternalUrl } = require('./app/core.js');
