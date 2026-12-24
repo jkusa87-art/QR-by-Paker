@@ -1,11 +1,11 @@
 plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 android {
     namespace 'io.github.jkusa87art.qr'
-    compileSdk 34
+    compileSdk 35
     defaultConfig {
         applicationId 'io.github.jkusa87art.qr'
         minSdk 24
-        targetSdk 34
+        targetSdk 35
         // wersja z tagu wydania (np. v1.0.1 -> 1.0.1 / 10001)
         versionName((project.findProperty('verName') ?: '1.1.22') as String)
         versionCode((project.findProperty('verCode') ?: '10122') as Integer)
