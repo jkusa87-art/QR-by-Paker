@@ -1,5 +1,5 @@
-## qr 1.1.21
+## qr 1.1.22
 
-Górna belka i zakładki są niższe, także gdy telefon trzymasz pionowo. Bokiem ekran jest w dwóch kolumnach, a tło sięga krawędzi.
+Jedna górna i dolna belka we wszystkich programach: logo, nazwa z „by Paker” i ustawienia; menu jest pod belką, a dolna belka zawsze ma ikonę programu. Skaner ma ciemne tło z ikoną aparatu, dopóki kamera jest wyłączona.
 
-The top bar and tabs are lower, also when you hold the phone upright. Sideways the screen has two columns and the background reaches the edges.
+One top and bottom bar in all programs: logo, name with "by Paker" and settings; the menu is below the bar, and the bottom bar always shows the program icon. The scanner has a dark background with a camera icon until the camera is on.

@@ -34,7 +34,7 @@
   <div class="page" id="pgScan">
     <section class="card"><h2>${T('Kamera')} <span class="sp"></span><select id="cams" style="width:auto;max-width:55%" hidden></select></h2>
       <div class="pad">
-        <div class="vwrap" id="vwrap"><video id="vid" playsinline muted></video><canvas id="ovl"></canvas><div class="ph" id="vph">${T('Kamera jest wyłączona.')}<br>${T('Naciśnij „Włącz kamerę”, aby skanować.')}</div></div>
+        <div class="vwrap" id="vwrap"><video id="vid" playsinline muted></video><canvas id="ovl"></canvas><div class="ph" id="vph"><svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14V7a2 2 0 0 1 2-2h7M34 5h7a2 2 0 0 1 2 2v7M43 34v7a2 2 0 0 1-2 2h-7M14 43H7a2 2 0 0 1-2-2v-7"/><path d="M13 19h5l2-3h8l2 3h5v14H13z"/><circle cx="24" cy="26" r="4"/></svg><span>${T('Kamera jest wyłączona.')}<br>${T('Naciśnij „Włącz kamerę”, aby skanować.')}</span></div></div>
         <div class="row">
           <button class="btn pri" id="camBtn">${T(T('Włącz kamerę'))}</button>
           <button class="btn" id="torch" hidden>${T('Latarka')}</button>
