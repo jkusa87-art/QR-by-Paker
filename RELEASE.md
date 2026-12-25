@@ -1,5 +1,5 @@
-## qr 1.1.25
+## qr 1.1.26
 
-Android: pas przy aparacie, pasek stanu i przyciski systemu zawsze mają kolor programu, także na ekranie wyboru języka i po zmianie trybu jasny / ciemny.
+Nowy przycisk „Jak to działa”: krótkie instrukcje do obejrzenia lub przeczytania, na prawdziwych ekranach programu, w 14 językach. Pokazują bezpieczne skanowanie, kod do domowego Wi-Fi oraz kod z kolorem i logo.
 
-Android: the strip beside the camera, the status bar and the system buttons always match the app's colour, also on the language screen and after switching light / dark mode.
+New “How it works” button: short guides to watch or read, made with the app’s real screens, in 14 languages.

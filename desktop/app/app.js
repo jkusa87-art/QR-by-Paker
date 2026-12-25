@@ -29,6 +29,7 @@
   <nav class="tabsbar" role="tablist">
     <button class="mtab on" id="tabScan" role="tab" aria-selected="true">${T('Skanuj')}</button>
     <button class="mtab" id="tabGen" role="tab" aria-selected="false">${T('Generuj')}</button>
+    <button class="mtab" id="howTo" type="button">${T('Jak to działa')}</button>
   </nav>
 
   <div class="page" id="pgScan">
@@ -140,6 +141,18 @@
   }
   $('#tabScan').onclick = () => showTab('scan');
   $('#tabGen').onclick = () => showTab('gen');
+
+  /* ====================== instrukcja „Jak to działa” (wspólna: pakersoft.com/pomoc) ====================== */
+  $('#howTo').onclick = () => {
+    const title = T('Jak to działa');
+    if (!navigator.onLine) { toast(T('Do obejrzenia instrukcji potrzebny jest internet.')); return; }
+    const g = $('#pgGen').hidden ? 0 : 1;
+    const d = document.createElement('div'); d.className = 'guide'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', title);
+    d.innerHTML = `<div class="gbox"><div class="ghead"><h2>${title}</h2><button class="btn sm" aria-label="${T('Zamknij')}">✕</button></div><iframe title="${title}" src="https://pakersoft.com/pomoc/?app=qr&amp;embed=1&amp;g=${g}&amp;lang=${LANG}&amp;theme=${document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}"></iframe></div>`;
+    const key = (e) => { if (e.key === 'Escape') close(); }, close = () => { d.remove(); document.removeEventListener('keydown', key); $('#howTo').focus(); };
+    document.addEventListener('keydown', key); d.onclick = (e) => { if (e.target === d || e.target.closest('.ghead .btn')) close(); };
+    document.body.appendChild(d); $('.ghead .btn', d).focus();
+  };
 
   /* ====================== SKANER ====================== */
   const vid = $('#vid'), ovl = $('#ovl');
