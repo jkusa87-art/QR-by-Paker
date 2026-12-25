@@ -1,5 +1,7 @@
-## qr 1.1.26
+## qr 1.1.27
 
-Nowy przycisk „Jak to działa”: krótkie instrukcje do obejrzenia lub przeczytania, na prawdziwych ekranach programu, w 14 językach. Pokazują bezpieczne skanowanie, kod do domowego Wi-Fi oraz kod z kolorem i logo.
+Poprawka: przyciski „Zapisz PNG”, „Zapisz SVG” i „Drukuj” są znowu widoczne pod podglądem kodu na komputerze.
 
-New “How it works” button: short guides to watch or read, made with the app’s real screens, in 14 languages.
+Nowy przycisk „Jak to działa”: krótkie instrukcje do obejrzenia lub przeczytania, na prawdziwych ekranach programu, w 14 językach.
+
+Fix: the save and print buttons are visible again under the code preview on a computer. New “How it works” button with short guides in 14 languages.
