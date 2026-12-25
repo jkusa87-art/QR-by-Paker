@@ -1,7 +1,5 @@
-## qr 1.1.27
+## qr 1.1.28
 
-Poprawka: przyciski „Zapisz PNG”, „Zapisz SVG” i „Drukuj” są znowu widoczne pod podglądem kodu na komputerze.
+Obsługa pilota telewizora: strzałki przechodzą po przyciskach, pomarańczowa ramka pokazuje, gdzie jesteś, a program ma kafelek na ekranie głównym Android TV. Koperta „Prześlij uwagi” jest dokładnie na środku kółka.
 
-Nowy przycisk „Jak to działa”: krótkie instrukcje do obejrzenia lub przeczytania, na prawdziwych ekranach programu, w 14 językach.
-
-Fix: the save and print buttons are visible again under the code preview on a computer. New “How it works” button with short guides in 14 languages.
+TV remote support: arrows move between buttons, an orange frame shows where you are, and the app has a tile on the Android TV home screen. The “Send feedback” envelope is exactly in the middle of its circle.
