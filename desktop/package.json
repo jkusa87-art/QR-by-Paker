@@ -20,7 +20,7 @@
     "productName": "QR by Paker",
     "files": [
       "main.js",
-      "paker-folder.js", "preload.js",
+      "paker-folder.js", "trusted-renderer.js", "preload.js",
       "app/**/*",
       "build/icon.png",
       "icon.png"
