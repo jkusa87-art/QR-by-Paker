@@ -1,11 +1,12 @@
 const { app, BrowserWindow, ipcMain, Menu, shell, desktopCapturer, screen, dialog, clipboard, nativeImage, session } = require('electron');
 const path = require('path');
-const saveDir = require('./paker-folder')('QR Skaner i Generator', 'QR Scanner and Generator'); // Pulpit/Paker/<nazwa>, do zmiany w ustawieniach
+const { trustedFrame } = require('./trusted-renderer');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { safeExternalUrl } = require('./app/core.js');
 const APP_URL = pathToFileURL(path.join(__dirname, 'app', 'index.html')).href;
-const trusted = e => win && !win.isDestroyed() && e.sender === win.webContents && e.senderFrame === win.webContents.mainFrame && e.senderFrame.url === APP_URL;
+const trusted = e => trustedFrame(e, win, APP_URL);
+const saveDir = require('./paker-folder')('QR Skaner i Generator', 'QR Scanner and Generator', undefined, trusted);
 const trustedWC = wc => win && !win.isDestroyed() && wc === win.webContents && wc.getURL() === APP_URL;
 function decodeData(data, mime) {
   if (typeof data !== 'string' || data.length > 45 * 1024 * 1024) return null;
