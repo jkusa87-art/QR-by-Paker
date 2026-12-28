@@ -1,6 +1,6 @@
 {
   "name": "qr-by-paker",
-  "version": "1.1.30",
+  "version": "1.1.31",
   "description": "QR by Paker — zeskanuje i zrobi każdy kod",
   "main": "main.js",
   "author": "PakerSoft (https://pakersoft.com)",
@@ -20,6 +20,7 @@
     "productName": "QR by Paker",
     "files": [
       "main.js",
+      "menu-pol.js",
       "paker-folder.js", "preload.js",
       "app/**/*",
       "build/icon.png",
