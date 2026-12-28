@@ -25,6 +25,7 @@ Always the latest version. Free, no account needed.
 | System | File |
 |---|---|
 | **Windows 10 and 11** | [`QR-Windows.exe`](https://github.com/jkusa87-art/QR-by-Paker/releases/latest/download/QR-Windows.exe) |
+| **Windows 7, 8.1 and 32-bit computers** (test version) | [`QR-Windows7.exe`](https://github.com/jkusa87-art/QR-by-Paker/releases/latest/download/QR-Windows7.exe) |
 | **Android** | [`QR-Android.apk`](https://github.com/jkusa87-art/QR-by-Paker/releases/latest/download/QR-Android.apk) |
 | **Linux** | [`QR-Linux.AppImage`](https://github.com/jkusa87-art/QR-by-Paker/releases/latest/download/QR-Linux.AppImage) |
 
