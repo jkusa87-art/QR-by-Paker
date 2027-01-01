@@ -117,7 +117,6 @@ Gotowy wpis do katalogu: `wpis-do-apps.json` (kategoria „Narzędzia”). Dodaj
 Ikonę `shared/icon.png` wgraj na stronę jako `img/qr.png`.
 
 ## Biblioteki
-- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) — MIT, Kazuhiko Arase
 - [jsQR](https://github.com/cozmo/jsQR) — Apache-2.0, Cozmo Ltd.
 
 „QR Code” jest znakiem towarowym DENSO WAVE INCORPORATED.

@@ -7,7 +7,7 @@ EN: QR Scanner and Generator by Paker is free software licensed under the GNU GP
 You may use it free of charge at home, at work, at school and in public offices.
 The program's name and logo are not covered by the GPL – modified versions must use a different name.
 Kod źródłowy / Source code: https://github.com/jkusa87-art
-Biblioteki / Libraries: qrcode-generator (MIT, Kazuhiko Arase), jsQR (Apache-2.0, Cozmo Ltd.).
+Biblioteki / Libraries: jsQR (Apache-2.0, Cozmo Ltd.).
 „QR Code” is a registered trademark of DENSO WAVE INCORPORATED.
 
 ------------------------------------------------------------
