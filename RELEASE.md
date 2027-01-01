@@ -1,5 +1,5 @@
-## qr 1.1.34
+## qr 1.1.35
 
-Kody QR odczytuje teraz nasz własny czytnik, napisany od zera. Lepiej radzi sobie z kodami rozmytymi, zaszumionymi, w cieniu i na pogiętym papierze. Nadal działa bez internetu.
+Program ma teraz te same kolory co strona PakerSoft.com, Menedżer Paker i Launcher: wspólne tło, karty i pomarańczowe wyróżnienie, w jasnym i ciemnym wyglądzie. Napisy są czytelniejsze.
 
-QR codes are now read by our own reader, written from scratch. It copes better with codes that are blurred, noisy, in shadow or on creased paper. It still works offline.
+The program now uses the same colours as PakerSoft.com, Paker Manager and the Launcher: a shared background, cards and orange accent, in both the light and dark look. Text is easier to read.
