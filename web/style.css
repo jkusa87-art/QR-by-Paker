@@ -65,7 +65,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 @keyframes beam{from{top:18%}to{top:82%}}
 @media(prefers-reduced-motion:reduce){.beam{animation:none;top:50%}}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--mut)}
-.drop.over{border-color:var(--acc);color:var(--txt);background:#1b2c4a}
+.drop.over{border-color:var(--acc);color:var(--txt);background:var(--panel2)}
 .res{border:1px solid var(--line);border-radius:10px;background:var(--panel2);margin-top:10px;overflow:hidden}
 .res .hd{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
 .res .tx{padding:10px 12px;white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto;font:13px/1.45 ui-monospace,Consolas,monospace}
