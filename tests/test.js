@@ -1,11 +1,11 @@
 const assert = require('assert');
 const Q = require('../shared/core.js');
-const jsQR = require('../shared/jsQR.js');
+const qrOdczyt = require('../shared/qr-odczyt.js');
 
 function roundtrip(text, ecc, scale) {
   const m = Q.matrix(text, ecc);
   const img = Q.toRGBA(m, scale || 4, 4);
-  const r = jsQR(img.data, img.width, img.height);
+  const r = qrOdczyt(img.data, img.width, img.height);
   assert.ok(r, 'nie odczytano: ' + text.slice(0, 40));
   assert.strictEqual(r.data, text);
 }
@@ -38,7 +38,7 @@ p = Q.parse('SMSTO:600:Hej tam'); assert.deepStrictEqual([p.kind, p.fields.tel, 
 p = Q.parse('geo:52.2,21.0'); assert.deepStrictEqual([p.kind, p.fields.lat, p.fields.lon], ['geo', '52.2', '21.0']);
 p = Q.parse(Q.build('vcard', { first: 'Jan', last: 'K', org: 'P', tel: '1', email: 'e@x.pl' })); assert.deepStrictEqual([p.kind, p.fields.name, p.fields.tel, p.fields.email], ['vcard', 'Jan K', '1', 'e@x.pl']);
 
-// 3. generowanie + odczyt jsQR
+// 3. generowanie + odczyt qrOdczyt
 for (const e of Q.ECC) {
   roundtrip('Hello', e);
   roundtrip('Zażółć gęślą jaźń — 你好 😀', e);
@@ -75,7 +75,7 @@ assert.strictEqual(Q.parse(Q.build('wifi', { ssid: 'X', pass: 'literal\\n' })).f
 const injected = Q.toSVG(Q.matrix('test', 'M'), { fg: 'x" onload="alert(1)', logo: 'https://evil.test/image', px: '1" onload="alert(2)' });
 assert.ok(!injected.includes('onload') && !injected.includes('evil.test'));
 const reduced = Q.toRGBA(Q.matrix('test contrast', 'H'), 5, 4, 60, 200);
-assert.strictEqual(jsQR(reduced.data, reduced.width, reduced.height).data, 'test contrast');
+assert.strictEqual(qrOdczyt(reduced.data, reduced.width, reduced.height).data, 'test contrast');
 
 // Paker Design System: installer motion follows Windows settings and plays once.
 const pakerInstaller = require('node:fs').readFileSync(require('node:path').join(__dirname, '../desktop/installer/qr.nsi'), 'utf8');
@@ -84,3 +84,15 @@ assert.match(pakerInstaller, /\$\{If\} \$1 != 0\s+\$\{AndIf\} \$0 != 0\s+\$\{NSD
 assert.match(pakerInstaller, /\$\{If\} \$AnimIdx >= 6\s+\$\{NSD_KillTimer\} WelcomeAnimTick/);
 assert.match(pakerInstaller, /Function WelcomeAnimLeave\s+\$\{NSD_KillTimer\} WelcomeAnimTick/);
 console.log('OK: bounded installer motion and reduced motion');
+
+// Własny czytnik: obrót, lustro, odwrócone kolory, kilka kodów i obraz bez kodu
+{
+  const t = 'https://pakersoft.com/?q=żółć', m = Q.toRGBA(Q.matrix(t, 'M'), 4, 4), n = m.width;
+  const zmien = (f) => { const d = new Uint8ClampedArray(n * n * 4).fill(255); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const [a, b, odw] = f(x, y), v = m.data[4 * (b * n + a)]; for (let c = 0; c < 3; c++) d[4 * (y * n + x) + c] = odw ? 255 - v : v; } return d; };
+  for (const f of [(x, y) => [y, n - 1 - x], (x, y) => [n - 1 - x, n - 1 - y], (x, y) => [n - 1 - x, y], (x, y) => [x, y, true]]) { const r = qrOdczyt(zmien(f), n, n); assert.ok(r, String(f)); assert.strictEqual(r.data, t); assert.strictEqual(r.rogi.length, 4); }
+  const w = n * 2, d = new Uint8ClampedArray(w * n * 4).fill(255), m2 = Q.toRGBA(Q.matrix('drugi', 'M'), 4, 4);
+  for (const [o, x0] of [[m, 0], [m2, n]]) for (let y = 0; y < o.height; y++) for (let x = 0; x < o.width; x++) for (let c = 0; c < 3; c++) d[4 * (y * w + x + x0) + c] = o.data[4 * (y * o.width + x) + c];
+  assert.deepStrictEqual(qrOdczyt.wszystkie(d, w, n, 6).map((r) => r.data).sort(), ['drugi', t].sort());
+  const start = Date.now(); assert.strictEqual(qrOdczyt(new Uint8ClampedArray(640 * 480 * 4).map(() => Math.random() * 255), 640, 480), null); assert.ok(Date.now() - start < 5000);
+  console.log('OK: własny czytnik');
+}

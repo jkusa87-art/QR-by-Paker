@@ -1,5 +1,5 @@
-## qr 1.1.33
+## qr 1.1.34
 
-Kody QR tworzy teraz nasz własny generator, napisany od zera. Działają tak samo i nadal powstają bez internetu.
+Kody QR odczytuje teraz nasz własny czytnik, napisany od zera. Lepiej radzi sobie z kodami rozmytymi, zaszumionymi, w cieniu i na pogiętym papierze. Nadal działa bez internetu.
 
-QR codes are now made by our own generator, written from scratch. They work the same and are still created offline.
+QR codes are now read by our own reader, written from scratch. It copes better with codes that are blurred, noisy, in shadow or on creased paper. It still works offline.

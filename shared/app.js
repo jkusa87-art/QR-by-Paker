@@ -174,24 +174,10 @@
     try { navigator.vibrate && navigator.vibrate(60); } catch (e) { /* nic */ }
   }
 
-  /* Wszystkie kody z obrazu: po każdym trafieniu zamalowujemy jego obszar i szukamy dalej. */
-  function decodeAll(imgData, max) {
-    const out = [], w = imgData.width, h = imgData.height;
-    const data = new Uint8ClampedArray(imgData.data);
-    for (let i = 0; i < (max || 6); i++) {
-      const r = jsQR(data, w, h, { inversionAttempts: 'attemptBoth' });
-      if (!r) break;
-      out.push({ text: r.data, loc: r.location });
-      const xs = [r.location.topLeftCorner, r.location.topRightCorner, r.location.bottomLeftCorner, r.location.bottomRightCorner].map((p) => p.x);
-      const ys = [r.location.topLeftCorner, r.location.topRightCorner, r.location.bottomLeftCorner, r.location.bottomRightCorner].map((p) => p.y);
-      const x0 = Math.max(0, Math.floor(Math.min(...xs)) - 4), x1 = Math.min(w, Math.ceil(Math.max(...xs)) + 4);
-      const y0 = Math.max(0, Math.floor(Math.min(...ys)) - 4), y1 = Math.min(h, Math.ceil(Math.max(...ys)) + 4);
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const k = (y * w + x) * 4; data[k] = data[k + 1] = data[k + 2] = 128; data[k + 3] = 255; }
-    }
-    return out;
-  }
+  /* Wszystkie kody z obrazu. */
+  function decodeAll(imgData, max) { return qrOdczyt.wszystkie(imgData.data, imgData.width, imgData.height, max || 6).map((r) => ({ text: r.data, loc: r.rogi })); }
 
-  /* Obraz → lista kodów; próbuje kilku rozmiarów, bo jsQR gubi się na bardzo dużych i bardzo małych. */
+  /* Obraz → lista kodów; próbuje kilku rozmiarów, bo na bardzo dużym zdjęciu mniejszy rozmiar usuwa szum. */
   function decodeBitmap(bmp) {
     const W = bmp.width, H = bmp.height, found = [];
     for (const lim of [2200, 1200, 700]) {
@@ -351,8 +337,8 @@
         const k = Math.min(1, 720 / Math.max(vid.videoWidth, vid.videoHeight));
         sc.width = Math.round(vid.videoWidth * k); sc.height = Math.round(vid.videoHeight * k);
         sctx.drawImage(vid, 0, 0, sc.width, sc.height);
-        const r = jsQR(sctx.getImageData(0, 0, sc.width, sc.height).data, sc.width, sc.height, { inversionAttempts: 'attemptBoth' });
-        if (r) { const L = r.location; hit = { text: r.data, fmt: 'qr_code', pts: [L.topLeftCorner, L.topRightCorner, L.bottomRightCorner, L.bottomLeftCorner].map((p) => ({ x: p.x / k, y: p.y / k })) }; }
+        const r = qrOdczyt(sctx.getImageData(0, 0, sc.width, sc.height).data, sc.width, sc.height);
+        if (r) hit = { text: r.data, fmt: 'qr_code', pts: r.rogi.map((p) => ({ x: p.x / k, y: p.y / k })) };
       }
       if (hit && hit.text) {
         drawBox(hit.pts);
@@ -498,7 +484,7 @@
     if (opt.margin < 4) w.push(T('Zbyt mały margines – zalecane co najmniej 4 pola.'));
     if (m.n > 61 && px < 1024) w.push(T('Dużo danych – zapisz kod w większym rozmiarze.'));
     const pixels = cv.getContext('2d').getImageData(0, 0, preview, preview);
-    const decoded = jsQR(pixels.data, preview, preview, { inversionAttempts: 'attemptBoth' });
+    const decoded = qrOdczyt(pixels.data, preview, preview);
     if (!decoded || decoded.data !== text) w.push(T('Podgląd nie przeszedł próbnego odczytu. Zmień wygląd przed eksportem.'));
     if (w.length) { $('#gWarn').hidden = false; $('#gWarn').textContent = w.join(' '); }
     setBtn(true);

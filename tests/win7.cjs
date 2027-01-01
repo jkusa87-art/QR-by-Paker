@@ -13,7 +13,7 @@ require('../desktop/main.js');
   const js = (c) => w.webContents.executeJavaScript(c);
   assert.equal(await js("document.getElementById('app').children.length > 0"), true, 'okno ma być narysowane');
   const text = 'https://pakersoft.com/?q=zażółć';
-  assert.equal(await js(`(() => { const r = PakerQR.toRGBA(PakerQR.matrix(${JSON.stringify(text)}, 'M'), 5, 4, 0, 255); return jsQR(r.data, r.width, r.height).data; })()`), text);
+  assert.equal(await js(`(() => { const r = PakerQR.toRGBA(PakerQR.matrix(${JSON.stringify(text)}, 'M'), 5, 4, 0, 255); return qrOdczyt(r.data, r.width, r.height).data; })()`), text);
   assert.equal(await js("Promise.resolve(window.pakerFolder('state')).then((s) => typeof s.dir)"), 'string');
   const shots = await js('window.paker.capture()'); assert(Array.isArray(shots)); if (process.platform === 'win32') assert(shots.length > 0 && shots[0].startsWith('data:image/png'), 'zrzut ekranu');
   if (process.env.OBRAZ) fs.writeFileSync(process.env.OBRAZ, (await w.webContents.capturePage()).toPNG());

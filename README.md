@@ -116,8 +116,7 @@ Gotowy wpis do katalogu: `wpis-do-apps.json` (kategoria „Narzędzia”). Dodaj
 (i do kopii w repo Paker-Menedzer) **dopiero po pierwszym wydaniu**, bo Menedżer pobiera instalator z GitHub Releases.
 Ikonę `shared/icon.png` wgraj na stronę jako `img/qr.png`.
 
-## Biblioteki
-- [jsQR](https://github.com/cozmo/jsQR) — Apache-2.0, Cozmo Ltd.
+[Składniki](NOTICE.md)
 
 „QR Code” jest znakiem towarowym DENSO WAVE INCORPORATED.
 Licencja programu: GPL v3.
