@@ -1,13 +1,7 @@
-## qr 1.1.37
+## qr 1.1.38
 
-- Czyta więcej trudnych kodów QR: w cieniu, z odblaskiem i nieostrych.
-- Zdjęcie ekranu z drobnym wzorem z pikseli nie zatrzymuje już programu.
-- Starsze japońskie i chińskie kody QR pokazują właściwą treść zamiast przypadkowych liter.
-- Tworzone kody z cyframi i dużymi literami bywają mniejsze, więc łatwiej je zeskanować.
+- **Nowe, mniejsze menu ustawień:** koło zębate w prawym górnym rogu otwiera krótką listę, taką samą we wszystkich programach Paker. Jednym przyciskiem zmienisz wygląd: automatyczny, jasny albo ciemny. Język jest domyślnie taki jak w systemie, a lista rozwija się po kliknięciu. W tym samym miejscu są ustawienia programu i instrukcja „Jak to działa”.
 
 ---
 
-- Reads more difficult QR codes: in shadow, with glare and out of focus.
-- A photo of a screen with a fine pixel pattern no longer freezes the program.
-- Older Japanese and Chinese QR codes show the right text instead of random letters.
-- Codes you create with digits and capital letters can be smaller, so they are easier to scan.
+- **New, smaller settings menu:** the gear in the top right corner opens a short list, the same in every Paker program. One button changes the look: automatic, light or dark. The language follows your system by default, and the list opens when you click it. The program's own settings and the “How it works” guide are in the same place.
