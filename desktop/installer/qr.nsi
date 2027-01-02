@@ -4,7 +4,7 @@ ManifestDPIAware true
 !define APPNAME "QR by Paker"
 !define EXE "QR by Paker.exe"
 !ifndef VERSION
-  !define VERSION "1.1.36"
+  !define VERSION "1.1.37"
 !endif
 !ifndef SRCDIR
   !define SRCDIR "dist\win-unpacked"

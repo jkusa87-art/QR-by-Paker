@@ -1,5 +1,13 @@
-## qr 1.1.36
+## qr 1.1.37
 
-Na telefonie zakładki „Skanuj” i „Generuj” zmienisz także ruchem palca w lewo albo w prawo.
+- Czyta więcej trudnych kodów QR: w cieniu, z odblaskiem i nieostrych.
+- Zdjęcie ekranu z drobnym wzorem z pikseli nie zatrzymuje już programu.
+- Starsze japońskie i chińskie kody QR pokazują właściwą treść zamiast przypadkowych liter.
+- Tworzone kody z cyframi i dużymi literami bywają mniejsze, więc łatwiej je zeskanować.
 
-On the phone you can now switch between the “Scan” and “Generate” tabs by swiping left or right.
+---
+
+- Reads more difficult QR codes: in shadow, with glare and out of focus.
+- A photo of a screen with a fine pixel pattern no longer freezes the program.
+- Older Japanese and Chinese QR codes show the right text instead of random letters.
+- Codes you create with digits and capital letters can be smaller, so they are easier to scan.
