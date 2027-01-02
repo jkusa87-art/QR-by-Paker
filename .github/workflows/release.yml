@@ -226,6 +226,11 @@ jobs:
               echo 'Android signing certificate matches and test versionCode does not regress.'
             fi
           elif [[ "$REQUIRE_SIGNING" == true ]]; then exit 1; fi
+      - name: Brak pamięci w telefonie (emulator)
+        timeout-minutes: 20
+        run: |
+          rm -f "$RUNNER_TEMP/paker.keystore"
+          bash tests/silnik-emulator.sh QR-Android.apk io.github.jkusa87art.qr io.github.jkusa87art.qr.MainActivity
       - uses: actions/upload-artifact@v4
         with: { name: android, path: QR-Android.apk, if-no-files-found: error }
       - if: always()
