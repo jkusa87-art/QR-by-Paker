@@ -1,5 +1,5 @@
-## qr 1.1.35
+## qr 1.1.36
 
-Program ma teraz te same kolory co strona PakerSoft.com, Menedżer Paker i Launcher: wspólne tło, karty i pomarańczowe wyróżnienie, w jasnym i ciemnym wyglądzie. Napisy są czytelniejsze.
+Na telefonie zakładki „Skanuj” i „Generuj” zmienisz także ruchem palca w lewo albo w prawo.
 
-The program now uses the same colours as PakerSoft.com, Paker Manager and the Launcher: a shared background, cards and orange accent, in both the light and dark look. Text is easier to read.
+On the phone you can now switch between the “Scan” and “Generate” tabs by swiping left or right.
